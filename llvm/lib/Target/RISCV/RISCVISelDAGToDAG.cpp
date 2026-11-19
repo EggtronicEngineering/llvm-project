@@ -2065,6 +2065,40 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
     CurDAG->RemoveDeadNode(Node);
     return;
   }
+  case RISCVISD::WADDAU:
+  case RISCVISD::WSUBAU:
+  case RISCVISD::WADDA:
+  case RISCVISD::WSUBA: {
+    assert(!Subtarget->is64Bit() && Subtarget->hasStdExtP() &&
+           "Unexpected opcode");
+
+    SDValue Op0 = buildGPRPair(CurDAG, DL, MVT::Untyped, Node->getOperand(0),
+                               Node->getOperand(1));
+    unsigned Opc;
+    switch (Opcode) {
+    default:
+      llvm_unreachable("Unexpected opcode");
+    case RISCVISD::WADDAU:
+      Opc = RISCV::WADDAU;
+      break;
+    case RISCVISD::WSUBAU:
+      Opc = RISCV::WSUBAU;
+      break;
+    case RISCVISD::WADDA:
+      Opc = RISCV::WADDA;
+      break;
+    case RISCVISD::WSUBA:
+      Opc = RISCV::WSUBA;
+      break;
+    }
+    MachineSDNode *New = CurDAG->getMachineNode(
+        Opc, DL, MVT::Untyped, Op0, Node->getOperand(2), Node->getOperand(3));
+    auto [Lo, Hi] = extractGPRPair(CurDAG, DL, SDValue(New, 0));
+    ReplaceUses(SDValue(Node, 0), Lo);
+    ReplaceUses(SDValue(Node, 1), Hi);
+    CurDAG->RemoveDeadNode(Node);
+    return;
+  }
   case RISCVISD::ADDD:
     // Try to match WMACC pattern: ADDD where one operand pair comes from a
     // widening multiply.
@@ -2073,11 +2107,7 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
 
     // Fall through to regular ADDD selection.
     [[fallthrough]];
-  case RISCVISD::SUBD:
-  case RISCVISD::WADDAU:
-  case RISCVISD::WSUBAU:
-  case RISCVISD::WADDA:
-  case RISCVISD::WSUBA: {
+  case RISCVISD::SUBD: {
     assert(!Subtarget->is64Bit() && Subtarget->hasStdExtP() &&
            "Unexpected opcode");
 
@@ -2093,46 +2123,11 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
 
     SDValue Op1Lo = Node->getOperand(2);
     SDValue Op1Hi = Node->getOperand(3);
+    SDValue Op1 = buildGPRPair(CurDAG, DL, MVT::Untyped, Op1Lo, Op1Hi);
 
-    MachineSDNode *New;
-    if (Opcode == RISCVISD::WADDAU || Opcode == RISCVISD::WSUBAU ||
-        Opcode == RISCVISD::WADDA || Opcode == RISCVISD::WSUBA) {
-      // Widening accumulate: Op0 is the accumulator (GPRPair), Op1Lo and Op1Hi
-      // are the two 32-bit values.
-      unsigned Opc;
-      switch (Opcode) {
-      default:
-        llvm_unreachable("Unexpected opcode");
-      case RISCVISD::WADDAU:
-        Opc = RISCV::WADDAU;
-        break;
-      case RISCVISD::WSUBAU:
-        Opc = RISCV::WSUBAU;
-        break;
-      case RISCVISD::WADDA:
-        Opc = RISCV::WADDA;
-        break;
-      case RISCVISD::WSUBA:
-        Opc = RISCV::WSUBA;
-        break;
-      }
-      New = CurDAG->getMachineNode(Opc, DL, MVT::Untyped, Op0, Op1Lo, Op1Hi);
-    } else {
-      SDValue Op1 = buildGPRPair(CurDAG, DL, MVT::Untyped, Op1Lo, Op1Hi);
-
-      unsigned Opc;
-      switch (Opcode) {
-      default:
-        llvm_unreachable("Unexpected opcode");
-      case RISCVISD::ADDD:
-        Opc = RISCV::ADDD;
-        break;
-      case RISCVISD::SUBD:
-        Opc = RISCV::SUBD;
-        break;
-      }
-      New = CurDAG->getMachineNode(Opc, DL, MVT::Untyped, Op0, Op1);
-    }
+    unsigned Opc = Opcode == RISCVISD::ADDD ? RISCV::ADDD : RISCV::SUBD;
+    MachineSDNode *New =
+        CurDAG->getMachineNode(Opc, DL, MVT::Untyped, Op0, Op1);
 
     auto [Lo, Hi] = extractGPRPair(CurDAG, DL, SDValue(New, 0));
     ReplaceUses(SDValue(Node, 0), Lo);
