@@ -594,9 +594,11 @@ The current vendor extensions supported are:
 
 ``XEggMac``
   LLVM implements the multiply-accumulate instructions of the Eggtronic Peregrine core. The extension defines no instruction of its own: it makes eight instructions of other extensions available without the rest of those extensions, with the same encodings and mnemonics. They are ``cv.mac`` and ``cv.msu`` of ``XCVmac``, and ``wmul``, ``wmulu``, ``wmulsu``, ``wmacc``, ``wmaccu`` and ``wmaccsu`` of the 0.21 draft of the P extension. These instructions are only available for riscv32.
+  Code generation selects all of them from plain C: ``wmul``, ``wmulu`` and ``wmulsu`` from a multiply of two 32-bit values to 64 bits, ``wmacc``, ``wmaccu`` and ``wmaccsu`` from such a product added to a 64-bit accumulator (this one needs ``XEggArith`` as well), ``cv.mac`` and ``cv.msu`` from a 32-bit product added to or subtracted from a 32-bit value. To get one of the instructions whatever the optimizer does, ``cv.mac`` and ``cv.msu`` have the builtins ``__builtin_riscv_cv_mac_mac`` and ``__builtin_riscv_cv_mac_msu`` (``<riscv_corev_mac.h>``), and ``<riscv_egg.h>`` has an intrinsic for each of the other six.
 
 ``XEggArith``
   LLVM implements the 64-bit arithmetic on register pairs of the Eggtronic Peregrine core. The extension defines no instruction of its own: it makes seven instructions of the 0.21 draft of the P extension available without the rest of P, with the same encodings and mnemonics. They are ``addd``, ``subd``, ``waddau``, ``wsubau``, ``nsrli``, ``nsrai`` and ``nsra``. These instructions are only available for riscv32.
+  Code generation selects all of them from plain C on 64-bit values: ``addd`` and ``subd`` from an add, a subtract or a negation, ``waddau`` and ``wsubau`` from a zero extended 32-bit value added to or subtracted from a 64-bit one, ``nsrli`` and ``nsrai`` from a shift by a constant below 32 and from a shifted value truncated to 32 bits, ``nsra`` from an arithmetic right shift by a variable amount. P has more instructions of this kind (``wadd``, ``wadda``, ``wsll``, ``nsrl`` and others): code that would use them with P gets the generic expansion here. ``<riscv_egg.h>`` has an intrinsic for each of the seven instructions, to get it whatever the optimizer does.
 
 Experimental C Intrinsics
 =========================
