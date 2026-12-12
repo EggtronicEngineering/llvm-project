@@ -2309,3 +2309,115 @@ define i32 @test_plui_h_remat(ptr %p) nounwind {
   ; Use the constant again - it should be rematerialized, not spilled/reloaded
   ret i32 u0x7fc07fc0
 }
+
+; Right shifts of a 32-bit value extended to i64 must not use the widening
+; left shift instructions (wsll/wsla).
+define i64 @lshr_zext_i32(i32 %x, i64 %y) {
+; CHECK-LABEL: lshr_zext_i32:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    mv a2, a1
+; CHECK-NEXT:    li a1, 0
+; CHECK-NEXT:    nsrl a0, a0, a2
+; CHECK-NEXT:    li a1, 0
+; CHECK-NEXT:    ret
+  %a = zext i32 %x to i64
+  %b = lshr i64 %a, %y
+  ret i64 %b
+}
+
+define i64 @ashr_zext_i32(i32 %x, i64 %y) {
+; CHECK-LABEL: ashr_zext_i32:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    mv a2, a1
+; CHECK-NEXT:    li a1, 0
+; CHECK-NEXT:    nsrl a0, a0, a2
+; CHECK-NEXT:    li a1, 0
+; CHECK-NEXT:    ret
+  %a = zext i32 %x to i64
+  %b = ashr i64 %a, %y
+  ret i64 %b
+}
+
+define i64 @lshr_sext_i32(i32 %x, i64 %y) {
+; CHECK-LABEL: lshr_sext_i32:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    mv a2, a1
+; CHECK-NEXT:    srai a1, a0, 31
+; CHECK-NEXT:    slli a3, a2, 26
+; CHECK-NEXT:    srl a4, a1, a2
+; CHECK-NEXT:    srai a3, a3, 31
+; CHECK-NEXT:    nsrl a0, a0, a2
+; CHECK-NEXT:    andn a1, a4, a3
+; CHECK-NEXT:    ret
+  %a = sext i32 %x to i64
+  %b = lshr i64 %a, %y
+  ret i64 %b
+}
+
+define i64 @ashr_sext_i32(i32 %x, i64 %y) {
+; CHECK-LABEL: ashr_sext_i32:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    mv a2, a1
+; CHECK-NEXT:    srai a1, a0, 31
+; CHECK-NEXT:    nsra a0, a0, a2
+; CHECK-NEXT:    ret
+  %a = sext i32 %x to i64
+  %b = ashr i64 %a, %y
+  ret i64 %b
+}
+
+define i64 @lshr_sext_i32_2(i32 %x) {
+; CHECK-LABEL: lshr_sext_i32_2:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    srai a1, a0, 31
+; CHECK-NEXT:    nsrli a0, a0, 2
+; CHECK-NEXT:    srli a1, a1, 2
+; CHECK-NEXT:    ret
+  %a = sext i32 %x to i64
+  %b = lshr i64 %a, 2
+  ret i64 %b
+}
+
+; An i64 shift amount that type legalization expands on RV32 used to hit an
+; assertion.
+define <1 x i64> @lshr_zext_v1i32_i1(<1 x i32> %x, <1 x i1> %s) {
+; CHECK-LABEL: lshr_zext_v1i32_i1:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a1, a1, 1
+; CHECK-NEXT:    srl a0, a0, a1
+; CHECK-NEXT:    li a1, 0
+; CHECK-NEXT:    ret
+  %a = zext <1 x i32> %x to <1 x i64>
+  %wide = zext <1 x i1> %s to <1 x i64>
+  %r = lshr <1 x i64> %a, %wide
+  ret <1 x i64> %r
+}
+
+define <1 x i64> @ashr_sext_v1i32_i1(<1 x i32> %x, <1 x i1> %s) {
+; CHECK-LABEL: ashr_sext_v1i32_i1:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    srai a2, a0, 31
+; CHECK-NEXT:    andi a1, a1, 1
+; CHECK-NEXT:    srx a0, a2, a1
+; CHECK-NEXT:    mv a1, a2
+; CHECK-NEXT:    ret
+  %a = sext <1 x i32> %x to <1 x i64>
+  %wide = zext <1 x i1> %s to <1 x i64>
+  %r = ashr <1 x i64> %a, %wide
+  ret <1 x i64> %r
+}
+
+; A widening accumulate with a zero accumulator must not tie its result to
+; the zero register pair.
+define i64 @wsuba_zero_acc(i32 %a) nounwind {
+; CHECK-LABEL: wsuba_zero_acc:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    li a2, 0
+; CHECK-NEXT:    li a3, 0
+; CHECK-NEXT:    wsuba a2, zero, a0
+; CHECK-NEXT:    mvd a0, a2
+; CHECK-NEXT:    ret
+  %sa = sext i32 %a to i64
+  %r = sub i64 0, %sa
+  ret i64 %r
+}
