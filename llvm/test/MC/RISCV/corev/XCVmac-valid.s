@@ -9,12 +9,12 @@
 cv.mac t0, t1, t2
 # CHECK-INSTR: cv.mac t0, t1, t2
 # CHECK-ENCODING: [0xab,0x32,0x73,0x90]
-# CHECK-NO-EXT: instruction requires the following: 'XCVmac' (CORE-V Multiply-Accumulate){{$}}
+# CHECK-NO-EXT: instruction requires the following: 'XCVmac' (CORE-V Multiply-Accumulate) or 'XEggMac' (Eggtronic Multiply-Accumulate){{$}}
 
 cv.mac t0, t1, zero
 # CHECK-INSTR: cv.mac t0, t1, zero
 # CHECK-ENCODING: [0xab,0x32,0x03,0x90]
-# CHECK-NO-EXT: instruction requires the following: 'XCVmac' (CORE-V Multiply-Accumulate){{$}}
+# CHECK-NO-EXT: instruction requires the following: 'XCVmac' (CORE-V Multiply-Accumulate) or 'XEggMac' (Eggtronic Multiply-Accumulate){{$}}
 
 cv.machhsn t0, t1, t2, 0
 # CHECK-INSTR: cv.machhsn t0, t1, t2, 0
@@ -139,12 +139,12 @@ cv.macurn t0, t1, zero, 31
 cv.msu t0, t1, t2
 # CHECK-INSTR: cv.msu t0, t1, t2
 # CHECK-ENCODING: [0xab,0x32,0x73,0x92]
-# CHECK-NO-EXT: instruction requires the following: 'XCVmac' (CORE-V Multiply-Accumulate){{$}}
+# CHECK-NO-EXT: instruction requires the following: 'XCVmac' (CORE-V Multiply-Accumulate) or 'XEggMac' (Eggtronic Multiply-Accumulate){{$}}
 
 cv.msu t0, t1, zero
 # CHECK-INSTR: cv.msu t0, t1, zero
 # CHECK-ENCODING: [0xab,0x32,0x03,0x92]
-# CHECK-NO-EXT: instruction requires the following: 'XCVmac' (CORE-V Multiply-Accumulate){{$}}
+# CHECK-NO-EXT: instruction requires the following: 'XCVmac' (CORE-V Multiply-Accumulate) or 'XEggMac' (Eggtronic Multiply-Accumulate){{$}}
 
 cv.mulhhs t0, t1, t2
 # CHECK-INSTR: cv.mulhhsn t0, t1, t2, 0

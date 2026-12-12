@@ -374,10 +374,13 @@ let Predicates = [HasVendorXCVbitmanip, IsRV32] in {
 
 let Predicates = [HasVendorXCVmac, IsRV32] in {
   // 32x32 bit macs
+  // These two are also part of the Eggtronic XEggMac extension.
+  let Predicates = [HasVendorXCVmacOrXEggMac, IsRV32] in {
   def CV_MAC      : CVInstMac<0b1001000, 0b011, "cv.mac">,
                     Sched<[]>;
   def CV_MSU      : CVInstMac<0b1001001, 0b011, "cv.msu">,
                     Sched<[]>;
+  } // Predicates = [HasVendorXCVmacOrXEggMac, IsRV32]
 
   // Signed 16x16 bit macs with imm
   def CV_MACSN    : CVInstMacN<0b00, 0b110, "cv.macsn">,
@@ -836,8 +839,10 @@ class PatCoreVMacGprGprUimm5 <string intr, string asm>
         (!cast<RVInst>("CV_" # asm) GPR:$rs1, GPR:$rs2, cv_tuimm5:$imm5)>;
 
 let Predicates = [HasVendorXCVmac, IsRV32] in {
+  let Predicates = [HasVendorXCVmacOrXEggMac, IsRV32] in {
   def : PatCoreVMacGprGprGpr<"mac", "MAC">;
   def : PatCoreVMacGprGprGpr<"msu", "MSU">;
+  } // Predicates = [HasVendorXCVmacOrXEggMac, IsRV32]
 
   def : PatCoreVMacGprGprUimm5<"muluN", "MULUN">;
   def : PatCoreVMacGprGprUimm5<"mulhhuN", "MULHHUN">;

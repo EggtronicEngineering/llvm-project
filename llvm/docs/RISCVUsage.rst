@@ -592,6 +592,12 @@ The current vendor extensions supported are:
   SpacemiT defines the `Integrated Matrix Extension (IME) specification <https://github.com/spacemit-com/docs-ai/blob/main/en/architecture/ime_extension.md>`__
   LLVM implements the hardware-adapted subset for SpacemiT A100
 
+``XEggMac``
+  LLVM implements the multiply-accumulate instructions of the Eggtronic Peregrine core. The extension defines no instruction of its own: it makes eight instructions of other extensions available without the rest of those extensions, with the same encodings and mnemonics. They are ``cv.mac`` and ``cv.msu`` of ``XCVmac``, and ``wmul``, ``wmulu``, ``wmulsu``, ``wmacc``, ``wmaccu`` and ``wmaccsu`` of the 0.21 draft of the P extension. These instructions are only available for riscv32.
+
+``XEggArith``
+  LLVM implements the 64-bit arithmetic on register pairs of the Eggtronic Peregrine core. The extension defines no instruction of its own: it makes seven instructions of the 0.21 draft of the P extension available without the rest of P, with the same encodings and mnemonics. They are ``addd``, ``subd``, ``waddau``, ``wsubau``, ``nsrli``, ``nsrai`` and ``nsra``. These instructions are only available for riscv32.
+
 Experimental C Intrinsics
 =========================
 

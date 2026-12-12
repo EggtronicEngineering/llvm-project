@@ -551,6 +551,12 @@ class RVPPairLoadImm_i<bits<7> funct7, dag ins, string opcodestr,
 // Instructions
 //===----------------------------------------------------------------------===//
 
+// The RV32 register pair instructions that the Eggtronic vendor extensions
+// XEggMac and XEggArith also provide. They keep the P encodings and mnemonics
+// and are available with either extension.
+defvar PredsPOrXEggMac = [HasStdExtPOrVendorXEggMac, IsRV32];
+defvar PredsPOrXEggArith = [HasStdExtPOrVendorXEggArith, IsRV32];
+
 let Predicates = [HasStdExtP] in {
   let IsSignExtendingOpW = 1 in
   def CLS    : Unary_r<0b011000000011, 0b001, "cls">;
@@ -1284,24 +1290,29 @@ let append Predicates = [IsRV32] in {
   def PM2WADD_HX   : RVPWideningBinary_rr<0b0010, 0b11, "pm2wadd.hx", Commutable=1>;
 
   def PWADDAU_H    : RVPWideningTernary_rrr<0b0011, 0b00, "pwaddau.h">;
+  let Predicates = PredsPOrXEggArith in
   def WADDAU       : RVPWideningTernary_rrr<0b0011, 0b01, "waddau">;
   def PWADDAU_B    : RVPWideningTernary_rrr<0b0011, 0b10, "pwaddau.b">;
   def PM2WADDA_HX  : RVPWideningTernary_rrr<0b0011, 0b11, "pm2wadda.hx">;
 
   def PWMUL_H      : RVPWideningBinary_rr<0b0100, 0b00, "pwmul.h", Commutable=1>;
+  let Predicates = PredsPOrXEggMac in
   def WMUL         : RVPWideningBinary_rr<0b0100, 0b01, "wmul", Commutable=1>;
   def PWMUL_B      : RVPWideningBinary_rr<0b0100, 0b10, "pwmul.b", Commutable=1>;
   def PM2WADDU_H   : RVPWideningBinary_rr<0b0100, 0b11, "pm2waddu.h", Commutable=1>;
 
   def PWMACC_H     : RVPWideningTernary_rrr<0b0101, 0b00, "pwmacc.h">;
+  let Predicates = PredsPOrXEggMac in
   def WMACC        : RVPWideningTernary_rrr<0b0101, 0b01, "wmacc">;
   def PM2WADDAU_H  : RVPWideningTernary_rrr<0b0101, 0b11, "pm2waddau.h">;
 
   def PWMULU_H     : RVPWideningBinary_rr<0b0110, 0b00, "pwmulu.h", Commutable=1>;
+  let Predicates = PredsPOrXEggMac in
   def WMULU        : RVPWideningBinary_rr<0b0110, 0b01, "wmulu", Commutable=1>;
   def PWMULU_B     : RVPWideningBinary_rr<0b0110, 0b10, "pwmulu.b", Commutable=1>;
 
   def PWMACCU_H    : RVPWideningTernary_rrr<0b0111, 0b00, "pwmaccu.h">;
+  let Predicates = PredsPOrXEggMac in
   def WMACCU       : RVPWideningTernary_rrr<0b0111, 0b01, "wmaccu">;
 
   def PWSUB_H      : RVPWideningBinary_rr<0b1000, 0b00, "pwsub.h">;
@@ -1320,16 +1331,19 @@ let append Predicates = [IsRV32] in {
   def PM2WSUB_HX   : RVPWideningBinary_rr<0b1010, 0b11, "pm2wsub.hx">;
 
   def PWSUBAU_H    : RVPWideningTernary_rrr<0b1011, 0b00, "pwsubau.h">;
+  let Predicates = PredsPOrXEggArith in
   def WSUBAU       : RVPWideningTernary_rrr<0b1011, 0b01, "wsubau">;
   def PWSUBAU_B    : RVPWideningTernary_rrr<0b1011, 0b10, "pwsubau.b">;
   def PM2WSUBA_HX  : RVPWideningTernary_rrr<0b1011, 0b11, "pm2wsuba.hx">;
   
   def PWMULSU_H    : RVPWideningBinary_rr<0b1100, 0b00, "pwmulsu.h">;
+  let Predicates = PredsPOrXEggMac in
   def WMULSU       : RVPWideningBinary_rr<0b1100, 0b01, "wmulsu">;
   def PWMULSU_B    : RVPWideningBinary_rr<0b1100, 0b10, "pwmulsu.b">;
   def PM2WADDSU_H  : RVPWideningBinary_rr<0b1100, 0b11, "pm2waddsu.h">;
 
   def PWMACCSU_H   : RVPWideningTernary_rrr<0b1101, 0b00, "pwmaccsu.h">;
+  let Predicates = PredsPOrXEggMac in
   def WMACCSU      : RVPWideningTernary_rrr<0b1101, 0b01, "wmaccsu">;
   def PM2WADDASU_H : RVPWideningTernary_rrr<0b1101, 0b11, "pm2waddasu.h">;
 
@@ -1346,6 +1360,7 @@ let append Predicates = [IsRV32] in {
 
   def PNSRLI_B     : RVPNarrowingShiftB_ri<0b000, "pnsrli.b">;
   def PNSRLI_H     : RVPNarrowingShiftH_ri<0b000, "pnsrli.h">;
+  let Predicates = PredsPOrXEggArith in
   def NSRLI        : RVPNarrowingShiftW_ri<0b000, "nsrli">;
 
   def PNCLIPIU_B   : RVPNarrowingShiftB_ri<0b010, "pnclipiu.b", DefVXSAT=1>;
@@ -1358,6 +1373,7 @@ let append Predicates = [IsRV32] in {
 
   def PNSRAI_B     : RVPNarrowingShiftB_ri<0b100, "pnsrai.b">;
   def PNSRAI_H     : RVPNarrowingShiftH_ri<0b100, "pnsrai.h">;
+  let Predicates = PredsPOrXEggArith in
   def NSRAI        : RVPNarrowingShiftW_ri<0b100, "nsrai">;
 
   def PNSRARI_B    : RVPNarrowingShiftB_ri<0b101, "pnsrari.b">;
@@ -1386,6 +1402,7 @@ let append Predicates = [IsRV32] in {
 
   def PNSRA_BS     : RVPNarrowingShift_rr<0b100, 0b00, "pnsra.bs">;
   def PNSRA_HS     : RVPNarrowingShift_rr<0b100, 0b01, "pnsra.hs">;
+  let Predicates = PredsPOrXEggArith in
   def NSRA         : RVPNarrowingShift_rr<0b100, 0b11, "nsra">;
 
   def PNSRAR_BS    : RVPNarrowingShift_rr<0b101, 0b00, "pnsrar.bs">;
@@ -1463,6 +1480,7 @@ let append Predicates = [IsRV32] in {
   def PADD_DH      : RVPPairBinary_rr<0b0000, 0b00, "padd.dh", Commutable=1>;
   def PADD_DW      : RVPPairBinary_rr<0b0000, 0b01, "padd.dw", Commutable=1>;
   def PADD_DB      : RVPPairBinary_rr<0b0000, 0b10, "padd.db", Commutable=1>;
+  let Predicates = PredsPOrXEggArith in
   def ADDD         : RVPPairBinary_rr<0b0000, 0b11, "addd", Commutable=1>;
 
   def PSADD_DH     : RVPPairBinary_rr<0b0010, 0b00, "psadd.dh", Commutable=1, DefVXSAT=1>;
@@ -1484,6 +1502,7 @@ let append Predicates = [IsRV32] in {
   def PSUB_DH      : RVPPairBinary_rr<0b1000, 0b00, "psub.dh">;
   def PSUB_DW      : RVPPairBinary_rr<0b1000, 0b01, "psub.dw">;
   def PSUB_DB      : RVPPairBinary_rr<0b1000, 0b10, "psub.db">;
+  let Predicates = PredsPOrXEggArith in
   def SUBD         : RVPPairBinary_rr<0b1000, 0b11, "subd">;
 
   def PABD_DH      : RVPPairBinary_rr<0b1001, 0b00, "pabd.dh", Commutable=1>;
@@ -1660,6 +1679,7 @@ let append Predicates = [IsRV32] in {
                   (PSUB_DH GPRPairRV32:$rd, X0_Pair, GPRPairRV32:$rs)>;
   def : InstAlias<"pneg.dw $rd, $rs",
                   (PSUB_DW GPRPairRV32:$rd, X0_Pair, GPRPairRV32:$rs)>;
+  let Predicates = PredsPOrXEggArith in
   def : InstAlias<"negd $rd, $rs",
                   (SUBD GPRPairRV32:$rd, X0_Pair, GPRPairRV32:$rs)>;
 

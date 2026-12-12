@@ -462,6 +462,16 @@
 .attribute arch, "rv32i_xcvbi"
 # CHECK: attribute      5, "rv32i2p1_xcvbi1p0"
 
+.attribute arch, "rv32i_xeggmac"
+# CHECK: attribute      5, "rv32i2p1_zmmul1p0_xeggmac1p0"
+
+.attribute arch, "rv32i_xeggarith"
+# CHECK: attribute      5, "rv32i2p1_xeggarith1p0"
+
+## The instruction set of the Eggtronic Peregrine core.
+.attribute arch, "rv32imc_zicntr_zicsr_zifencei_zfinx_zcb_zcmp_zba_zbb_zbc_zbkb_zbkc_zbkx_zbs_xeggarith_xeggmac"
+# CHECK: attribute      5, "rv32i2p1_m2p0_c2p0_b1p0_zicntr2p0_zicsr2p0_zifencei2p0_zmmul1p0_zfinx1p0_zca1p0_zcb1p0_zcmp1p0_zba1p0_zbb1p0_zbc1p0_zbkb1p0_zbkc1p0_zbkx1p0_zbs1p0_xeggarith1p0_xeggmac1p0"
+
 .attribute arch, "rv32i_zicfilp1p0"
 # CHECK: attribute      5, "rv32i2p1_zicfilp1p0_zicsr2p0"
 

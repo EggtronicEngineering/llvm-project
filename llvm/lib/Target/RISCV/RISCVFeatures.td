@@ -1877,6 +1877,49 @@ def HasCheriot
     : Predicate<"Subtarget->hasVendorXCheriot()">,
       AssemblerPredicate<(all_of FeatureVendorXCheriot), "'XCheriot' (CHERIoT Extension)">;
 
+// Eggtronic extensions
+//
+// The instructions of the Eggtronic Peregrine core that are outside the
+// standard extensions. None of them is a new instruction. Each one keeps the
+// encoding and the mnemonic of the extension it comes from: cv.mac and cv.msu
+// come from XCVmac, the others are RV32 register pair instructions of P.
+
+def FeatureVendorXEggMac
+    : RISCVExtension<1, 0, "Eggtronic Multiply-Accumulate",
+                     [FeatureStdExtZmmul]>;
+def HasVendorXEggMac
+    : Predicate<"Subtarget->hasVendorXEggMac()">,
+      AssemblerPredicate<(all_of FeatureVendorXEggMac),
+                         "'XEggMac' (Eggtronic Multiply-Accumulate)">;
+
+def FeatureVendorXEggArith
+    : RISCVExtension<1, 0, "Eggtronic 64-bit Arithmetic on Register Pairs">;
+def HasVendorXEggArith
+    : Predicate<"Subtarget->hasVendorXEggArith()">,
+      AssemblerPredicate<(all_of FeatureVendorXEggArith),
+                         "'XEggArith' (Eggtronic 64-bit Arithmetic on Register "
+                         "Pairs)">;
+
+// Predicates of the instructions that XEggMac and XEggArith share with the
+// extension that defines them.
+def HasStdExtPOrVendorXEggMac
+    : Predicate<"Subtarget->hasStdExtP() || Subtarget->hasVendorXEggMac()">,
+      AssemblerPredicate<(any_of FeatureStdExtP, FeatureVendorXEggMac),
+                         "'Base P' (Packed SIMD) or "
+                         "'XEggMac' (Eggtronic Multiply-Accumulate)">;
+def HasStdExtPOrVendorXEggArith
+    : Predicate<"Subtarget->hasStdExtP() || Subtarget->hasVendorXEggArith()">,
+      AssemblerPredicate<(any_of FeatureStdExtP, FeatureVendorXEggArith),
+                         "'Base P' (Packed SIMD) or "
+                         "'XEggArith' (Eggtronic 64-bit Arithmetic on Register "
+                         "Pairs)">;
+def HasVendorXCVmacOrXEggMac
+    : Predicate<"Subtarget->hasVendorXCVmac() || "
+                "Subtarget->hasVendorXEggMac()">,
+      AssemblerPredicate<(any_of FeatureVendorXCVmac, FeatureVendorXEggMac),
+                         "'XCVmac' (CORE-V Multiply-Accumulate) or "
+                         "'XEggMac' (Eggtronic Multiply-Accumulate)">;
+
 //===----------------------------------------------------------------------===//
 // LLVM specific features and extensions
 //===----------------------------------------------------------------------===//

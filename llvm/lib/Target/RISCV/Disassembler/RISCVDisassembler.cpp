@@ -480,11 +480,13 @@ struct DecoderListEntry {
 
 } // end anonymous namespace
 
+// XEggMac is in this group because its cv.mac and cv.msu are XCVmac
+// instructions and decode from the XCV table.
 static constexpr FeatureBitset XCVFeatureGroup = {
     RISCV::FeatureVendorXCVbitmanip, RISCV::FeatureVendorXCVelw,
     RISCV::FeatureVendorXCVmac,      RISCV::FeatureVendorXCVmem,
     RISCV::FeatureVendorXCValu,      RISCV::FeatureVendorXCVsimd,
-    RISCV::FeatureVendorXCVbi};
+    RISCV::FeatureVendorXCVbi,       RISCV::FeatureVendorXEggMac};
 
 static constexpr FeatureBitset XqciFeatureGroup = {
     RISCV::FeatureVendorXqcia,   RISCV::FeatureVendorXqciac,
