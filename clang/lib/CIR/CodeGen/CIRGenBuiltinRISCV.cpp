@@ -236,6 +236,15 @@ CIRGenFunction::emitRISCVBuiltinExpr(unsigned builtinID, const CallExpr *e) {
     intrinsicName = "riscv.cv.alu.subuRN";
     break;
   }
+  // XCVmac, and XEggMac for these two
+  case RISCV::BI__builtin_riscv_cv_mac_mac: {
+    intrinsicName = "riscv.cv.mac.mac";
+    break;
+  }
+  case RISCV::BI__builtin_riscv_cv_mac_msu: {
+    intrinsicName = "riscv.cv.mac.msu";
+    break;
+  }
   // XAndesPerf
   case RISCV::BI__builtin_riscv_nds_ffb_32:
   case RISCV::BI__builtin_riscv_nds_ffb_64:

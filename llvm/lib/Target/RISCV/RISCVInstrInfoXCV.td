@@ -862,3 +862,19 @@ let Predicates = [HasVendorXCVmac, IsRV32] in {
   def : PatCoreVMacGprGprGprUimm5<"macsRN", "MACSRN">;
   def : PatCoreVMacGprGprGprUimm5<"machhsRN", "MACHHSRN">;
 }
+
+//===----------------------------------------------------------------------===//
+// Generic patterns for the 32-bit multiply-accumulate of XCVmac and XEggMac
+//===----------------------------------------------------------------------===//
+
+// The product must have no other use: otherwise the mul is still needed and
+// the tied accumulator may cost a copy.
+let Predicates = [HasVendorXCVmacOrXEggMac, IsRV32], AddedComplexity = 2 in {
+  // acc + (a * b) -> cv.mac
+  def : Pat<(i32 (add GPR:$rd, (i32 (mul_oneuse GPR:$rs1, GPR:$rs2)))),
+            (CV_MAC GPR:$rd, GPR:$rs1, GPR:$rs2)>;
+
+  // acc - (a * b) -> cv.msu
+  def : Pat<(i32 (sub GPR:$rd, (i32 (mul_oneuse GPR:$rs1, GPR:$rs2)))),
+            (CV_MSU GPR:$rd, GPR:$rs1, GPR:$rs2)>;
+} // Predicates = [HasVendorXCVmacOrXEggMac, IsRV32], AddedComplexity = 2

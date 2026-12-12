@@ -38,4 +38,12 @@ def alu_subN   : RISCVXCVBuiltin<"int(int, int, unsigned int)", "xcvalu">;
 def alu_subuN  : RISCVXCVBuiltin<"unsigned int(unsigned int, unsigned int, unsigned int)", "xcvalu">;
 def alu_subRN  : RISCVXCVBuiltin<"int(int, int, unsigned int)", "xcvalu">;
 def alu_subuRN : RISCVXCVBuiltin<"unsigned int(unsigned int, unsigned int, unsigned int)", "xcvalu">;
+
+//===----------------------------------------------------------------------===//
+// XCVmac extension.
+//===----------------------------------------------------------------------===//
+// Only the 32-bit multiply-accumulate and multiply-subtract, which are also
+// part of the Eggtronic XEggMac extension.
+def mac_mac : RISCVXCVBuiltin<"int(int, int, int)", "xcvmac|xeggmac">;
+def mac_msu : RISCVXCVBuiltin<"int(int, int, int)", "xcvmac|xeggmac">;
 } // Attributes = [NoThrow, Const]

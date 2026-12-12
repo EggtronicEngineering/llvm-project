@@ -247,11 +247,11 @@ define i32 @umulh(i32 %a, i32 %b) nounwind {
 define i64 @mul64(i64 %a, i64 %b) nounwind {
 ; MAC-LABEL: mul64:
 ; MAC:       # %bb.0:
-; MAC-NEXT:    mul a3, a0, a3
-; MAC-NEXT:    mul a4, a1, a2
-; MAC-NEXT:    wmulu a0, a0, a2
-; MAC-NEXT:    add a1, a1, a3
-; MAC-NEXT:    add a1, a1, a4
+; MAC-NEXT:    wmulu a4, a0, a2
+; MAC-NEXT:    cv.mac a5, a0, a3
+; MAC-NEXT:    cv.mac a5, a1, a2
+; MAC-NEXT:    mv a0, a4
+; MAC-NEXT:    mv a1, a5
 ; MAC-NEXT:    ret
 ;
 ; ARITH-LABEL: mul64:
@@ -266,11 +266,11 @@ define i64 @mul64(i64 %a, i64 %b) nounwind {
 ;
 ; BOTH-LABEL: mul64:
 ; BOTH:       # %bb.0:
-; BOTH-NEXT:    mul a3, a0, a3
-; BOTH-NEXT:    mul a4, a1, a2
-; BOTH-NEXT:    wmulu a0, a0, a2
-; BOTH-NEXT:    add a1, a1, a3
-; BOTH-NEXT:    add a1, a1, a4
+; BOTH-NEXT:    wmulu a4, a0, a2
+; BOTH-NEXT:    cv.mac a5, a0, a3
+; BOTH-NEXT:    cv.mac a5, a1, a2
+; BOTH-NEXT:    mv a0, a4
+; BOTH-NEXT:    mv a1, a5
 ; BOTH-NEXT:    ret
   %r = mul i64 %a, %b
   ret i64 %r
@@ -1432,11 +1432,21 @@ define i32 @mulhi_acc(i32 %acc, i32 %a, i32 %b) nounwind {
 }
 
 define i32 @mac16(i32 %acc, i16 signext %a, i16 signext %b) nounwind {
-; CHECK-LABEL: mac16:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    mul a1, a1, a2
-; CHECK-NEXT:    add a0, a0, a1
-; CHECK-NEXT:    ret
+; MAC-LABEL: mac16:
+; MAC:       # %bb.0:
+; MAC-NEXT:    cv.mac a0, a1, a2
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: mac16:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    mul a1, a1, a2
+; ARITH-NEXT:    add a0, a0, a1
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: mac16:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    cv.mac a0, a1, a2
+; BOTH-NEXT:    ret
   %sa = sext i16 %a to i32
   %sb = sext i16 %b to i32
   %m = mul nsw i32 %sa, %sb
