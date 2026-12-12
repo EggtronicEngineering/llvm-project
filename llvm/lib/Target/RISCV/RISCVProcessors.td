@@ -1137,4 +1137,32 @@ def XUANTIE_C920V2 : RISCVProcessorModel<"xt-c920v2",
                                             FeatureUnalignedScalarMem]),
                                          [TuneVXRMPipelineFlush,
                                           TunePostRAScheduler]>;
+
+// Eggtronic Peregrine. Its instructions outside the standard extensions are
+// the XEggMac and XEggArith vendor extensions. It has no tuning of its own
+// yet: the scheduling model, the tune features and the tune info are those of
+// generic-rv32, so that the code is the same as with the equivalent -march.
+def EGGTRONIC_PEREGRINE : RISCVProcessorModel<"eggtronic-peregrine",
+                                              SpacemitX60Model,
+                                              [Feature32Bit,
+                                               FeatureStdExtI,
+                                               FeatureStdExtM,
+                                               FeatureStdExtC,
+                                               FeatureStdExtZicntr,
+                                               FeatureStdExtZicsr,
+                                               FeatureStdExtZifencei,
+                                               FeatureStdExtZfinx,
+                                               FeatureStdExtZcb,
+                                               FeatureStdExtZcmp,
+                                               FeatureStdExtZba,
+                                               FeatureStdExtZbb,
+                                               FeatureStdExtZbc,
+                                               FeatureStdExtZbkb,
+                                               FeatureStdExtZbkc,
+                                               FeatureStdExtZbkx,
+                                               FeatureStdExtZbs,
+                                               FeatureVendorXEggArith,
+                                               FeatureVendorXEggMac],
+                                              GenericTuneFeatures>,
+                          GenericTuneInfo;
 // clang-format on

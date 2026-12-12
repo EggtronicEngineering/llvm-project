@@ -159,6 +159,34 @@
 // MCPU-MIPS-P8700-SAME: "-target-feature" "+xmipscmov"
 // MCPU-MIPS-P8700-SAME: "-target-feature" "+xmipslsp"
 
+// RUN: %clang --target=riscv32 -### -c %s 2>&1 -mcpu=eggtronic-peregrine | FileCheck -check-prefix=MCPU-EGGTRONIC-PEREGRINE %s
+// MCPU-EGGTRONIC-PEREGRINE: "-target-cpu" "eggtronic-peregrine"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+i"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+m"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+c"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+b"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zicntr"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zicsr"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zifencei"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zmmul"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zfinx"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zca"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zcb"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zcmp"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zba"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zbb"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zbc"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zbkb"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zbkc"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zbkx"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+zbs"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+xeggarith"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-feature" "+xeggmac"
+// MCPU-EGGTRONIC-PEREGRINE-SAME: "-target-abi" "ilp32"
+
+// RUN: %clang --target=riscv32 -### -c %s 2>&1 -mtune=eggtronic-peregrine | FileCheck -check-prefix=MTUNE-EGGTRONIC-PEREGRINE %s
+// MTUNE-EGGTRONIC-PEREGRINE: "-tune-cpu" "eggtronic-peregrine"
+
 // RUN: %clang --target=riscv32 -### -c %s 2>&1 -mtune=syntacore-scr1-base | FileCheck -check-prefix=MTUNE-SYNTACORE-SCR1-BASE %s
 // MTUNE-SYNTACORE-SCR1-BASE: "-tune-cpu" "syntacore-scr1-base"
 
