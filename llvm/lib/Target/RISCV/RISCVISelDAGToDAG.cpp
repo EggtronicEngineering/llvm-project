@@ -1894,7 +1894,7 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
   case RISCVISD::WMULSU:
   case RISCVISD::WADDU:
   case RISCVISD::WSUBU: {
-    assert(Subtarget->hasStdExtP() && !Subtarget->is64Bit() && VT == MVT::i32 &&
+    assert(Subtarget->hasPairWideningMul() && VT == MVT::i32 &&
            "Unexpected opcode");
 
     unsigned Opc;
@@ -2069,8 +2069,7 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
   case RISCVISD::WSUBAU:
   case RISCVISD::WADDA:
   case RISCVISD::WSUBA: {
-    assert(!Subtarget->is64Bit() && Subtarget->hasStdExtP() &&
-           "Unexpected opcode");
+    assert(Subtarget->hasPairArith() && "Unexpected opcode");
 
     SDValue Op0 = buildGPRPair(CurDAG, DL, MVT::Untyped, Node->getOperand(0),
                                Node->getOperand(1));
@@ -2102,14 +2101,13 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
   case RISCVISD::ADDD:
     // Try to match WMACC pattern: ADDD where one operand pair comes from a
     // widening multiply.
-    if (tryWideningMulAcc(Node, DL))
+    if (Subtarget->hasPairWideningMul() && tryWideningMulAcc(Node, DL))
       return;
 
     // Fall through to regular ADDD selection.
     [[fallthrough]];
   case RISCVISD::SUBD: {
-    assert(!Subtarget->is64Bit() && Subtarget->hasStdExtP() &&
-           "Unexpected opcode");
+    assert(Subtarget->hasPairArith() && "Unexpected opcode");
 
     SDValue Op0Lo = Node->getOperand(0);
     SDValue Op0Hi = Node->getOperand(1);

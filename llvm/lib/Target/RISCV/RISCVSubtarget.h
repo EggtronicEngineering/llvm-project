@@ -206,6 +206,19 @@ public:
     return HasStdExtP || ((HasVendorXCVbitmanip || HasVendorXqcibm) && !IsRV64);
   }
 
+  // The RV32 register pair instructions of P that the Eggtronic XEggMac and
+  // XEggArith vendor extensions also provide.
+  //
+  // wmul, wmulu, wmulsu, wmacc, wmaccu and wmaccsu.
+  bool hasPairWideningMul() const {
+    return !IsRV64 && (HasStdExtP || HasVendorXEggMac);
+  }
+  // addd, subd, waddau, wsubau, nsrli, nsrai and nsra. The other register
+  // pair arithmetic of P (wadd, wadda, wsll, nsrl, ...) needs P itself.
+  bool hasPairArith() const {
+    return !IsRV64 && (HasStdExtP || HasVendorXEggArith);
+  }
+
   bool hasBEXTILike() const { return HasStdExtZbs || HasVendorXTHeadBs; }
 
   bool hasCZEROLike() const {

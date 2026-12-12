@@ -2241,14 +2241,18 @@ let append Predicates = [IsRV32] in {
             (MHACCSU GPR:$rd, GPR:$rs1, GPR:$rs2)>;
 
   // Narrowing shift patterns (NSRL/NSRA)
+  // XEggArith has NSRLI, NSRAI and NSRA, and no NSRL.
   // Immediate shift amount patterns
+  let Predicates = PredsPOrXEggArith in {
   def : Pat<(riscv_nsrl GPR:$lo, GPR:$hi, uimm6:$shamt),
             (NSRLI (BuildGPRPair GPR:$lo, GPR:$hi), uimm6:$shamt)>;
   def : Pat<(riscv_nsra GPR:$lo, GPR:$hi, uimm6:$shamt),
             (NSRAI (BuildGPRPair GPR:$lo, GPR:$hi), uimm6:$shamt)>;
+  } // Predicates = PredsPOrXEggArith
   // Register shift amount patterns
   def : Pat<(riscv_nsrl GPR:$lo, GPR:$hi, shiftMask64:$shamt),
             (NSRL (BuildGPRPair GPR:$lo, GPR:$hi), shiftMask64:$shamt)>;
+  let Predicates = PredsPOrXEggArith in
   def : Pat<(riscv_nsra GPR:$lo, GPR:$hi, shiftMask64:$shamt),
             (NSRA (BuildGPRPair GPR:$lo, GPR:$hi), shiftMask64:$shamt)>;
 

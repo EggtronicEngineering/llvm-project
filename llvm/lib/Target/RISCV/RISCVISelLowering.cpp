@@ -396,8 +396,9 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
                        MVT::i32, Custom);
     setOperationAction({ISD::UADDO, ISD::USUBO}, MVT::i32, Custom);
     setOperationAction({ISD::SADDO, ISD::SSUBO}, MVT::i32, Custom);
-  } else if (Subtarget.hasStdExtP()) {
-    // Custom legalize i64 ADD/SUB/SHL/SRL/SRA for RV32+P.
+  } else if (Subtarget.hasPairArith()) {
+    // Custom legalize i64 ADD/SUB/SHL/SRL/SRA for RV32 with the register pair
+    // arithmetic of P or XEggArith.
     setOperationAction({ISD::ADD, ISD::SUB}, MVT::i64, Custom);
     setOperationAction({ISD::SHL, ISD::SRL, ISD::SRA}, MVT::i64, Custom);
   }
@@ -420,11 +421,10 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
 
   setOperationAction({ISD::SDIVREM, ISD::UDIVREM}, XLenVT, Expand);
 
-  // On RV32, the P extension has a WMUL(U) instruction we can use for
-  // (S/U)MUL_LOHI.
+  // On RV32, the P extension and XEggMac have a WMUL(U) instruction we can use
+  // for (S/U)MUL_LOHI.
   // FIXME: Does P imply Zmmul?
-  if (!Subtarget.hasStdExtP() || !Subtarget.hasStdExtZmmul() ||
-      Subtarget.is64Bit())
+  if (!Subtarget.hasPairWideningMul() || !Subtarget.hasStdExtZmmul())
     setOperationAction({ISD::SMUL_LOHI, ISD::UMUL_LOHI}, XLenVT, Expand);
 
   setOperationAction({ISD::SHL_PARTS, ISD::SRL_PARTS, ISD::SRA_PARTS}, XLenVT,
@@ -9363,10 +9363,11 @@ SDValue RISCVTargetLowering::LowerOperation(SDValue Op,
     }
     assert(Op.getOpcode() != ISD::SSHLSAT);
     // This can be called for an i32 shift amount that needs to be promoted on
-    // RV64 or an i64 shift amount that needs to be expanded on RV32+P.
+    // RV64 or an i64 shift amount that needs to be expanded on RV32 with the
+    // register pair arithmetic of P or XEggArith.
     assert(
         ((Subtarget.is64Bit() && Op.getOperand(1).getValueType() == MVT::i32) ||
-         (!Subtarget.is64Bit() && Subtarget.hasStdExtP() &&
+         (Subtarget.hasPairArith() &&
           Op.getOperand(1).getValueType() == MVT::i64)) &&
         "Unexpected custom legalisation");
     return SDValue();
@@ -10761,8 +10762,9 @@ SDValue RISCVTargetLowering::lowerShiftRightParts(SDValue Op, SelectionDAG &DAG,
   SDValue Shamt = Op.getOperand(2);
   EVT VT = Lo.getValueType();
 
-  // With P extension, use NSRL/NSRA for RV32 or FSHR (SRX) for RV64.
-  if (Subtarget.hasStdExtP()) {
+  // With P extension, use NSRL/NSRA for RV32 or FSHR (SRX) for RV64. XEggArith
+  // has NSRA and no NSRL, so it takes this path for the arithmetic shift only.
+  if (Subtarget.hasStdExtP() || (IsSRA && Subtarget.hasPairArith())) {
     unsigned XLen = Subtarget.getXLen();
 
     SDValue LoRes;
@@ -15575,7 +15577,7 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
         L = DAG.getNode(ISD::TRUNCATE, DL, XLenVT, L);
         R = DAG.getNode(ISD::TRUNCATE, DL, XLenVT, R);
         SDValue Lo, Hi;
-        if (Subtarget.hasStdExtP() && !Subtarget.is64Bit()) {
+        if (Subtarget.hasPairWideningMul()) {
           SDVTList VTs = DAG.getVTList(MVT::i32, MVT::i32);
           Lo = DAG.getNode(LoHiOpc, DL, VTs, L, R);
           Hi = Lo.getValue(1);
@@ -15615,8 +15617,18 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
   case ISD::ADD:
   case ISD::SUB:
     if (N->getValueType(0) == MVT::i64) {
-      assert(!Subtarget.is64Bit() && Subtarget.hasStdExtP() &&
-             "Unexpected custom legalisation");
+      assert(Subtarget.hasPairArith() && "Unexpected custom legalisation");
+
+      // P has widening adds and subtracts for two zero extended 32-bit
+      // values (waddu, wsubu). XEggArith does not, and there the default
+      // expansion, a 32-bit add or subtract and its carry, is cheaper than
+      // building register pairs for an instruction that takes two cycles.
+      if (!Subtarget.hasStdExtP()) {
+        APInt HighMask = APInt::getHighBitsSet(64, 32);
+        if (DAG.MaskedValueIsZero(N->getOperand(0), HighMask) &&
+            DAG.MaskedValueIsZero(N->getOperand(1), HighMask))
+          return;
+      }
 
       // Expand to ADDD/SUBD.
       auto [LHSLo, LHSHi] =
@@ -15659,14 +15671,14 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
     }
 
     if (VT == MVT::i64) {
-      assert(!Subtarget.is64Bit() && Subtarget.hasStdExtP() &&
-             "Unexpected custom legalisation");
+      assert(Subtarget.hasPairArith() && "Unexpected custom legalisation");
 
       SDValue LHS = N->getOperand(0);
       SDValue ShAmt = N->getOperand(1);
 
+      // The widening left shifts are in P only, not in XEggArith.
       unsigned WideOpc = 0;
-      if (N->getOpcode() == ISD::SHL) {
+      if (N->getOpcode() == ISD::SHL && Subtarget.hasStdExtP()) {
         APInt HighMask = APInt::getHighBitsSet(64, 32);
         if (DAG.MaskedValueIsZero(LHS, HighMask))
           WideOpc = RISCVISD::WSLL;
@@ -22307,8 +22319,8 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
     break;
   }
   case RISCVISD::ADDD: {
-    assert(!Subtarget.is64Bit() && Subtarget.hasStdExtP() &&
-           "ADDD is only for RV32 with P extension");
+    assert(Subtarget.hasPairArith() &&
+           "ADDD is only for RV32 with P extension or XEggArith");
 
     SDValue Op0Lo = N->getOperand(0);
     SDValue Op0Hi = N->getOperand(1);
@@ -22330,6 +22342,10 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
       return DCI.CombineTo(N, Result.getValue(0), Result.getValue(1));
     }
 
+    // The signed widening accumulates are in P only, not in XEggArith.
+    if (!Subtarget.hasStdExtP())
+      break;
+
     // (ADDD lo, hi, x, sra(x, 31)) -> (WADDA lo, hi, x, 0)
     if (isI32SignExtended(Op1Lo, Op1Hi)) {
       SDValue Result =
@@ -22347,8 +22363,8 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
     break;
   }
   case RISCVISD::SUBD: {
-    assert(!Subtarget.is64Bit() && Subtarget.hasStdExtP() &&
-           "SUBD is only for RV32 with P extension");
+    assert(Subtarget.hasPairArith() &&
+           "SUBD is only for RV32 with P extension or XEggArith");
 
     SDValue Op0Lo = N->getOperand(0);
     SDValue Op0Hi = N->getOperand(1);
@@ -22366,7 +22382,8 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
 
     // (SUBD lo, hi, x, sra(x, 31)) -> (WSUBA lo, hi, 0, x)
     // WSUBA semantics: rd = rd + sext(rs1) - sext(rs2)
-    if (isI32SignExtended(Op1Lo, Op1Hi)) {
+    // WSUBA is in P only, not in XEggArith.
+    if (Subtarget.hasStdExtP() && isI32SignExtended(Op1Lo, Op1Hi)) {
       SDValue Result =
           DAG.getNode(RISCVISD::WSUBA, DL, DAG.getVTList(MVT::i32, MVT::i32),
                       Op0Lo, Op0Hi, DAG.getConstant(0, DL, MVT::i32), Op1Lo);
@@ -22375,22 +22392,25 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
     break;
   }
   case RISCVISD::WADDAU: {
-    assert(!Subtarget.is64Bit() && Subtarget.hasStdExtP() &&
-           "WADDAU is only for RV32 with P extension");
+    assert(Subtarget.hasPairArith() &&
+           "WADDAU is only for RV32 with P extension or XEggArith");
     SDValue Op0Lo = N->getOperand(0);
     SDValue Op0Hi = N->getOperand(1);
     SDValue Op1 = N->getOperand(2);
     SDValue Op2 = N->getOperand(3);
 
+    // WADDU and WSUBU are in P only, not in XEggArith.
+    bool HasWAddSubU = Subtarget.hasStdExtP();
+
     // (WADDAU lo, 0, rs1, 0) -> (WADDU lo, rs1)
-    if (isNullConstant(Op0Hi) && isNullConstant(Op2)) {
+    if (HasWAddSubU && isNullConstant(Op0Hi) && isNullConstant(Op2)) {
       SDValue Result = DAG.getNode(
           RISCVISD::WADDU, DL, DAG.getVTList(MVT::i32, MVT::i32), Op0Lo, Op1);
       return DCI.CombineTo(N, Result.getValue(0), Result.getValue(1));
     }
 
     // (WADDAU -C, -1, rs1, 0) -> (WSUBU rs1, C) where C > 0
-    if (isNullConstant(Op2) && isAllOnesConstant(Op0Hi)) {
+    if (HasWAddSubU && isNullConstant(Op2) && isAllOnesConstant(Op0Hi)) {
       if (auto *C0 = dyn_cast<ConstantSDNode>(Op0Lo)) {
         int64_t Val = C0->getSExtValue();
         if (Val < 0) {
@@ -22427,15 +22447,17 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
     break;
   }
   case RISCVISD::WSUBAU: {
-    assert(!Subtarget.is64Bit() && Subtarget.hasStdExtP() &&
-           "WSUBAU is only for RV32 with P extension");
+    assert(Subtarget.hasPairArith() &&
+           "WSUBAU is only for RV32 with P extension or XEggArith");
     SDValue Op0Lo = N->getOperand(0);
     SDValue Op0Hi = N->getOperand(1);
     SDValue Op1 = N->getOperand(2);
     SDValue Op2 = N->getOperand(3);
 
     // (WSUBAU lo, 0, 0, rs2) -> (WSUBU lo, rs2)
-    if (isNullConstant(Op0Hi) && isNullConstant(Op1)) {
+    // WSUBU is in P only, not in XEggArith.
+    if (Subtarget.hasStdExtP() && isNullConstant(Op0Hi) &&
+        isNullConstant(Op1)) {
       SDValue Result = DAG.getNode(
           RISCVISD::WSUBU, DL, DAG.getVTList(MVT::i32, MVT::i32), Op0Lo, Op2);
       return DCI.CombineTo(N, Result.getValue(0), Result.getValue(1));
