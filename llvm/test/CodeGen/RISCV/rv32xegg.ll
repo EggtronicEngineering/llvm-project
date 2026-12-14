@@ -1273,6 +1273,159 @@ define <1 x i64> @lshr_zext_v1i32_i1(<1 x i32> %x, <1 x i1> %s) nounwind {
   ret <1 x i64> %r
 }
 
+; A variable amount that is known to be below 32.
+define i64 @shl_v31(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: shl_v31:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a3, a2, 31
+; CHECK-NEXT:    srli a4, a0, 1
+; CHECK-NEXT:    xori a3, a3, 31
+; CHECK-NEXT:    sll a1, a1, a2
+; CHECK-NEXT:    srl a3, a4, a3
+; CHECK-NEXT:    or a1, a1, a3
+; CHECK-NEXT:    sll a0, a0, a2
+; CHECK-NEXT:    ret
+  %m = and i32 %n, 31
+  %zn = zext i32 %m to i64
+  %r = shl i64 %a, %zn
+  ret i64 %r
+}
+
+define i64 @lshr_v31(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: lshr_v31:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a3, a2, 31
+; CHECK-NEXT:    slli a4, a1, 1
+; CHECK-NEXT:    xori a3, a3, 31
+; CHECK-NEXT:    srl a0, a0, a2
+; CHECK-NEXT:    sll a3, a4, a3
+; CHECK-NEXT:    or a0, a0, a3
+; CHECK-NEXT:    srl a1, a1, a2
+; CHECK-NEXT:    ret
+  %m = and i32 %n, 31
+  %zn = zext i32 %m to i64
+  %r = lshr i64 %a, %zn
+  ret i64 %r
+}
+
+define i64 @ashr_v31(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: ashr_v31:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a3, a2, 31
+; CHECK-NEXT:    slli a4, a1, 1
+; CHECK-NEXT:    xori a3, a3, 31
+; CHECK-NEXT:    srl a0, a0, a2
+; CHECK-NEXT:    sll a3, a4, a3
+; CHECK-NEXT:    or a0, a0, a3
+; CHECK-NEXT:    sra a1, a1, a2
+; CHECK-NEXT:    ret
+  %m = and i32 %n, 31
+  %zn = zext i32 %m to i64
+  %r = ashr i64 %a, %zn
+  ret i64 %r
+}
+
+define i32 @narrow_lv31(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: narrow_lv31:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a3, a2, 31
+; CHECK-NEXT:    slli a1, a1, 1
+; CHECK-NEXT:    xori a3, a3, 31
+; CHECK-NEXT:    srl a0, a0, a2
+; CHECK-NEXT:    sll a1, a1, a3
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    ret
+  %m = and i32 %n, 31
+  %zn = zext i32 %m to i64
+  %s = lshr i64 %a, %zn
+  %r = trunc i64 %s to i32
+  ret i32 %r
+}
+
+; The same with a high word that is known to be zero: 32-bit shifts do it.
+define i64 @zshl_v31(i32 %a, i32 %n) nounwind {
+; CHECK-LABEL: zshl_v31:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a2, a1, 31
+; CHECK-NEXT:    srli a3, a0, 1
+; CHECK-NEXT:    xori a2, a2, 31
+; CHECK-NEXT:    sll a0, a0, a1
+; CHECK-NEXT:    srl a1, a3, a2
+; CHECK-NEXT:    ret
+  %za = zext i32 %a to i64
+  %m = and i32 %n, 31
+  %zn = zext i32 %m to i64
+  %r = shl i64 %za, %zn
+  ret i64 %r
+}
+
+define i64 @zlshr_v31(i32 %a, i32 %n) nounwind {
+; CHECK-LABEL: zlshr_v31:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    srl a0, a0, a1
+; CHECK-NEXT:    li a1, 0
+; CHECK-NEXT:    ret
+  %za = zext i32 %a to i64
+  %m = and i32 %n, 31
+  %zn = zext i32 %m to i64
+  %r = lshr i64 %za, %zn
+  ret i64 %r
+}
+
+; A logical right shift of a value that is known not to be negative.
+define i64 @lshr_pos_v(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: lshr_pos_v:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    slli a4, a1, 1
+; CHECK-NEXT:    srli a1, a4, 1
+; CHECK-NEXT:    addi a3, a2, -32
+; CHECK-NEXT:    srl a1, a1, a2
+; CHECK-NEXT:    bltz a3, .LBB54_2
+; CHECK-NEXT:  # %bb.1:
+; CHECK-NEXT:    mv a0, a1
+; CHECK-NEXT:    j .LBB54_3
+; CHECK-NEXT:  .LBB54_2:
+; CHECK-NEXT:    not a5, a2
+; CHECK-NEXT:    srl a0, a0, a2
+; CHECK-NEXT:    sll a2, a4, a5
+; CHECK-NEXT:    or a0, a0, a2
+; CHECK-NEXT:  .LBB54_3:
+; CHECK-NEXT:    srai a3, a3, 31
+; CHECK-NEXT:    and a1, a3, a1
+; CHECK-NEXT:    ret
+  %p = and i64 %a, 9223372036854775807
+  %zn = zext i32 %n to i64
+  %r = lshr i64 %p, %zn
+  ret i64 %r
+}
+
+; A variable amount with a mask that keeps all the amounts of a 64-bit shift.
+define i64 @shl_v63(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: shl_v63:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a4, a2, 63
+; CHECK-NEXT:    addi a3, a4, -32
+; CHECK-NEXT:    bltz a3, .LBB55_2
+; CHECK-NEXT:  # %bb.1:
+; CHECK-NEXT:    sll a1, a0, a4
+; CHECK-NEXT:    j .LBB55_3
+; CHECK-NEXT:  .LBB55_2:
+; CHECK-NEXT:    srli a5, a0, 1
+; CHECK-NEXT:    not a4, a4
+; CHECK-NEXT:    sll a1, a1, a2
+; CHECK-NEXT:    srl a4, a5, a4
+; CHECK-NEXT:    or a1, a1, a4
+; CHECK-NEXT:  .LBB55_3:
+; CHECK-NEXT:    sll a0, a0, a2
+; CHECK-NEXT:    srai a3, a3, 31
+; CHECK-NEXT:    and a0, a3, a0
+; CHECK-NEXT:    ret
+  %m = and i32 %n, 63
+  %zn = zext i32 %m to i64
+  %r = shl i64 %a, %zn
+  ret i64 %r
+}
+
 ;
 ; Fixed point arithmetic
 ;
@@ -1363,12 +1516,12 @@ define i32 @sat_add(i32 %a, i32 %b) nounwind {
 ; CHECK-NEXT:    add a0, a0, a1
 ; CHECK-NEXT:    slt a2, a0, a2
 ; CHECK-NEXT:    srli a1, a1, 31
-; CHECK-NEXT:    beq a1, a2, .LBB51_2
+; CHECK-NEXT:    beq a1, a2, .LBB59_2
 ; CHECK-NEXT:  # %bb.1:
 ; CHECK-NEXT:    srai a0, a0, 31
 ; CHECK-NEXT:    lui a1, 524288
 ; CHECK-NEXT:    xor a0, a0, a1
-; CHECK-NEXT:  .LBB51_2:
+; CHECK-NEXT:  .LBB59_2:
 ; CHECK-NEXT:    ret
   %r = call i32 @llvm.sadd.sat.i32(i32 %a, i32 %b)
   ret i32 %r
