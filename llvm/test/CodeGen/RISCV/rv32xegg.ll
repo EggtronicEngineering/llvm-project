@@ -939,48 +939,100 @@ define i64 @ashr_c40(i64 %a) nounwind {
 }
 
 define i64 @shl_v(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: shl_v:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a4, a2, -32
-; CHECK-NEXT:    sll a3, a0, a2
-; CHECK-NEXT:    bltz a4, .LBB35_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    mv a1, a3
-; CHECK-NEXT:    j .LBB35_3
-; CHECK-NEXT:  .LBB35_2:
-; CHECK-NEXT:    not a5, a2
-; CHECK-NEXT:    srli a0, a0, 1
-; CHECK-NEXT:    sll a1, a1, a2
-; CHECK-NEXT:    srl a0, a0, a5
-; CHECK-NEXT:    or a1, a1, a0
-; CHECK-NEXT:  .LBB35_3:
-; CHECK-NEXT:    srai a0, a4, 31
-; CHECK-NEXT:    and a0, a0, a3
-; CHECK-NEXT:    ret
+; MAC-LABEL: shl_v:
+; MAC:       # %bb.0:
+; MAC-NEXT:    addi a4, a2, -32
+; MAC-NEXT:    sll a3, a0, a2
+; MAC-NEXT:    bltz a4, .LBB35_2
+; MAC-NEXT:  # %bb.1:
+; MAC-NEXT:    mv a1, a3
+; MAC-NEXT:    j .LBB35_3
+; MAC-NEXT:  .LBB35_2:
+; MAC-NEXT:    not a5, a2
+; MAC-NEXT:    srli a0, a0, 1
+; MAC-NEXT:    sll a1, a1, a2
+; MAC-NEXT:    srl a0, a0, a5
+; MAC-NEXT:    or a1, a1, a0
+; MAC-NEXT:  .LBB35_3:
+; MAC-NEXT:    srai a0, a4, 31
+; MAC-NEXT:    and a0, a0, a3
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: shl_v:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    li a3, 32
+; ARITH-NEXT:    sub a3, a3, a2
+; ARITH-NEXT:    nsra a1, a0, a3
+; ARITH-NEXT:    slli a3, a2, 26
+; ARITH-NEXT:    srai a3, a3, 31
+; ARITH-NEXT:    sll a0, a0, a2
+; ARITH-NEXT:    andn a1, a1, a3
+; ARITH-NEXT:    and a2, a0, a3
+; ARITH-NEXT:    or a1, a1, a2
+; ARITH-NEXT:    andn a0, a0, a3
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: shl_v:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    li a3, 32
+; BOTH-NEXT:    sub a3, a3, a2
+; BOTH-NEXT:    nsra a1, a0, a3
+; BOTH-NEXT:    slli a3, a2, 26
+; BOTH-NEXT:    srai a3, a3, 31
+; BOTH-NEXT:    sll a0, a0, a2
+; BOTH-NEXT:    andn a1, a1, a3
+; BOTH-NEXT:    and a2, a0, a3
+; BOTH-NEXT:    or a1, a1, a2
+; BOTH-NEXT:    andn a0, a0, a3
+; BOTH-NEXT:    ret
   %zn = zext i32 %n to i64
   %r = shl i64 %a, %zn
   ret i64 %r
 }
 
 define i64 @lshr_v(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: lshr_v:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a4, a2, -32
-; CHECK-NEXT:    srl a3, a1, a2
-; CHECK-NEXT:    bltz a4, .LBB36_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    mv a0, a3
-; CHECK-NEXT:    j .LBB36_3
-; CHECK-NEXT:  .LBB36_2:
-; CHECK-NEXT:    not a5, a2
-; CHECK-NEXT:    slli a1, a1, 1
-; CHECK-NEXT:    srl a0, a0, a2
-; CHECK-NEXT:    sll a1, a1, a5
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:  .LBB36_3:
-; CHECK-NEXT:    srai a1, a4, 31
-; CHECK-NEXT:    and a1, a1, a3
-; CHECK-NEXT:    ret
+; MAC-LABEL: lshr_v:
+; MAC:       # %bb.0:
+; MAC-NEXT:    addi a4, a2, -32
+; MAC-NEXT:    srl a3, a1, a2
+; MAC-NEXT:    bltz a4, .LBB36_2
+; MAC-NEXT:  # %bb.1:
+; MAC-NEXT:    mv a0, a3
+; MAC-NEXT:    j .LBB36_3
+; MAC-NEXT:  .LBB36_2:
+; MAC-NEXT:    not a5, a2
+; MAC-NEXT:    slli a1, a1, 1
+; MAC-NEXT:    srl a0, a0, a2
+; MAC-NEXT:    sll a1, a1, a5
+; MAC-NEXT:    or a0, a0, a1
+; MAC-NEXT:  .LBB36_3:
+; MAC-NEXT:    srai a1, a4, 31
+; MAC-NEXT:    and a1, a1, a3
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: lshr_v:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    slli a3, a2, 26
+; ARITH-NEXT:    srl a4, a1, a2
+; ARITH-NEXT:    srai a3, a3, 31
+; ARITH-NEXT:    nsra a0, a0, a2
+; ARITH-NEXT:    and a1, a4, a3
+; ARITH-NEXT:    andn a0, a0, a3
+; ARITH-NEXT:    or a0, a0, a1
+; ARITH-NEXT:    andn a1, a4, a3
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: lshr_v:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    slli a3, a2, 26
+; BOTH-NEXT:    srl a4, a1, a2
+; BOTH-NEXT:    srai a3, a3, 31
+; BOTH-NEXT:    nsra a0, a0, a2
+; BOTH-NEXT:    and a1, a4, a3
+; BOTH-NEXT:    andn a0, a0, a3
+; BOTH-NEXT:    or a0, a0, a1
+; BOTH-NEXT:    andn a1, a4, a3
+; BOTH-NEXT:    ret
   %zn = zext i32 %n to i64
   %r = lshr i64 %a, %zn
   ret i64 %r
@@ -1074,21 +1126,43 @@ define i32 @narrow_ac(i64 %a) nounwind {
 }
 
 define i32 @narrow_lv(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: narrow_lv:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    andi a3, a2, 63
-; CHECK-NEXT:    addi a4, a3, -32
-; CHECK-NEXT:    bltz a4, .LBB40_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    srl a0, a1, a3
-; CHECK-NEXT:    ret
-; CHECK-NEXT:  .LBB40_2:
-; CHECK-NEXT:    slli a1, a1, 1
-; CHECK-NEXT:    not a3, a3
-; CHECK-NEXT:    srl a0, a0, a2
-; CHECK-NEXT:    sll a1, a1, a3
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    ret
+; MAC-LABEL: narrow_lv:
+; MAC:       # %bb.0:
+; MAC-NEXT:    andi a3, a2, 63
+; MAC-NEXT:    addi a4, a3, -32
+; MAC-NEXT:    bltz a4, .LBB40_2
+; MAC-NEXT:  # %bb.1:
+; MAC-NEXT:    srl a0, a1, a3
+; MAC-NEXT:    ret
+; MAC-NEXT:  .LBB40_2:
+; MAC-NEXT:    slli a1, a1, 1
+; MAC-NEXT:    not a3, a3
+; MAC-NEXT:    srl a0, a0, a2
+; MAC-NEXT:    sll a1, a1, a3
+; MAC-NEXT:    or a0, a0, a1
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: narrow_lv:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    slli a3, a2, 26
+; ARITH-NEXT:    srl a4, a1, a2
+; ARITH-NEXT:    srai a3, a3, 31
+; ARITH-NEXT:    nsra a0, a0, a2
+; ARITH-NEXT:    and a4, a4, a3
+; ARITH-NEXT:    andn a0, a0, a3
+; ARITH-NEXT:    or a0, a0, a4
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: narrow_lv:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    slli a3, a2, 26
+; BOTH-NEXT:    srl a4, a1, a2
+; BOTH-NEXT:    srai a3, a3, 31
+; BOTH-NEXT:    nsra a0, a0, a2
+; BOTH-NEXT:    and a4, a4, a3
+; BOTH-NEXT:    andn a0, a0, a3
+; BOTH-NEXT:    or a0, a0, a4
+; BOTH-NEXT:    ret
   %m = and i32 %n, 63
   %zn = zext i32 %m to i64
   %s = lshr i64 %a, %zn
@@ -1156,25 +1230,57 @@ define i64 @zshl_v(i32 %a, i32 %n) nounwind {
 }
 
 define i64 @sshl_v(i32 %a, i32 %n) nounwind {
-; CHECK-LABEL: sshl_v:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a3, a1, -32
-; CHECK-NEXT:    sll a2, a0, a1
-; CHECK-NEXT:    bltz a3, .LBB43_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    mv a1, a2
-; CHECK-NEXT:    j .LBB43_3
-; CHECK-NEXT:  .LBB43_2:
-; CHECK-NEXT:    srai a4, a0, 31
-; CHECK-NEXT:    not a5, a1
-; CHECK-NEXT:    srli a0, a0, 1
-; CHECK-NEXT:    srl a0, a0, a5
-; CHECK-NEXT:    sll a1, a4, a1
-; CHECK-NEXT:    or a1, a1, a0
-; CHECK-NEXT:  .LBB43_3:
-; CHECK-NEXT:    srai a0, a3, 31
-; CHECK-NEXT:    and a0, a0, a2
-; CHECK-NEXT:    ret
+; MAC-LABEL: sshl_v:
+; MAC:       # %bb.0:
+; MAC-NEXT:    addi a3, a1, -32
+; MAC-NEXT:    sll a2, a0, a1
+; MAC-NEXT:    bltz a3, .LBB43_2
+; MAC-NEXT:  # %bb.1:
+; MAC-NEXT:    mv a1, a2
+; MAC-NEXT:    j .LBB43_3
+; MAC-NEXT:  .LBB43_2:
+; MAC-NEXT:    srai a4, a0, 31
+; MAC-NEXT:    not a5, a1
+; MAC-NEXT:    srli a0, a0, 1
+; MAC-NEXT:    srl a0, a0, a5
+; MAC-NEXT:    sll a1, a4, a1
+; MAC-NEXT:    or a1, a1, a0
+; MAC-NEXT:  .LBB43_3:
+; MAC-NEXT:    srai a0, a3, 31
+; MAC-NEXT:    and a0, a0, a2
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: sshl_v:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    mv a2, a1
+; ARITH-NEXT:    li a3, 32
+; ARITH-NEXT:    srai a1, a0, 31
+; ARITH-NEXT:    sub a3, a3, a2
+; ARITH-NEXT:    nsra a1, a0, a3
+; ARITH-NEXT:    slli a3, a2, 26
+; ARITH-NEXT:    srai a3, a3, 31
+; ARITH-NEXT:    sll a0, a0, a2
+; ARITH-NEXT:    andn a1, a1, a3
+; ARITH-NEXT:    and a2, a0, a3
+; ARITH-NEXT:    or a1, a1, a2
+; ARITH-NEXT:    andn a0, a0, a3
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: sshl_v:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    mv a2, a1
+; BOTH-NEXT:    li a3, 32
+; BOTH-NEXT:    srai a1, a0, 31
+; BOTH-NEXT:    sub a3, a3, a2
+; BOTH-NEXT:    nsra a1, a0, a3
+; BOTH-NEXT:    slli a3, a2, 26
+; BOTH-NEXT:    srai a3, a3, 31
+; BOTH-NEXT:    sll a0, a0, a2
+; BOTH-NEXT:    andn a1, a1, a3
+; BOTH-NEXT:    and a2, a0, a3
+; BOTH-NEXT:    or a1, a1, a2
+; BOTH-NEXT:    andn a0, a0, a3
+; BOTH-NEXT:    ret
   %sa = sext i32 %a to i64
   %zn = zext i32 %n to i64
   %r = shl i64 %sa, %zn
@@ -1182,14 +1288,30 @@ define i64 @sshl_v(i32 %a, i32 %n) nounwind {
 }
 
 define i64 @lshr_zext_i32(i32 %x, i64 %y) nounwind {
-; CHECK-LABEL: lshr_zext_i32:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a2, a1, -32
-; CHECK-NEXT:    srl a0, a0, a1
-; CHECK-NEXT:    srai a2, a2, 31
-; CHECK-NEXT:    and a0, a2, a0
-; CHECK-NEXT:    li a1, 0
-; CHECK-NEXT:    ret
+; MAC-LABEL: lshr_zext_i32:
+; MAC:       # %bb.0:
+; MAC-NEXT:    addi a2, a1, -32
+; MAC-NEXT:    srl a0, a0, a1
+; MAC-NEXT:    srai a2, a2, 31
+; MAC-NEXT:    and a0, a2, a0
+; MAC-NEXT:    li a1, 0
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: lshr_zext_i32:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    mv a2, a1
+; ARITH-NEXT:    li a1, 0
+; ARITH-NEXT:    nsra a0, a0, a2
+; ARITH-NEXT:    li a1, 0
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: lshr_zext_i32:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    mv a2, a1
+; BOTH-NEXT:    li a1, 0
+; BOTH-NEXT:    nsra a0, a0, a2
+; BOTH-NEXT:    li a1, 0
+; BOTH-NEXT:    ret
   %a = zext i32 %x to i64
   %b = lshr i64 %a, %y
   ret i64 %b
@@ -1275,16 +1397,32 @@ define <1 x i64> @lshr_zext_v1i32_i1(<1 x i32> %x, <1 x i1> %s) nounwind {
 
 ; A variable amount that is known to be below 32.
 define i64 @shl_v31(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: shl_v31:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    andi a3, a2, 31
-; CHECK-NEXT:    srli a4, a0, 1
-; CHECK-NEXT:    xori a3, a3, 31
-; CHECK-NEXT:    sll a1, a1, a2
-; CHECK-NEXT:    srl a3, a4, a3
-; CHECK-NEXT:    or a1, a1, a3
-; CHECK-NEXT:    sll a0, a0, a2
-; CHECK-NEXT:    ret
+; MAC-LABEL: shl_v31:
+; MAC:       # %bb.0:
+; MAC-NEXT:    andi a3, a2, 31
+; MAC-NEXT:    srli a4, a0, 1
+; MAC-NEXT:    xori a3, a3, 31
+; MAC-NEXT:    sll a1, a1, a2
+; MAC-NEXT:    srl a3, a4, a3
+; MAC-NEXT:    or a1, a1, a3
+; MAC-NEXT:    sll a0, a0, a2
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: shl_v31:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    ori a3, a2, -32
+; ARITH-NEXT:    neg a3, a3
+; ARITH-NEXT:    nsra a1, a0, a3
+; ARITH-NEXT:    sll a0, a0, a2
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: shl_v31:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    ori a3, a2, -32
+; BOTH-NEXT:    neg a3, a3
+; BOTH-NEXT:    nsra a1, a0, a3
+; BOTH-NEXT:    sll a0, a0, a2
+; BOTH-NEXT:    ret
   %m = and i32 %n, 31
   %zn = zext i32 %m to i64
   %r = shl i64 %a, %zn
@@ -1292,16 +1430,32 @@ define i64 @shl_v31(i64 %a, i32 %n) nounwind {
 }
 
 define i64 @lshr_v31(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: lshr_v31:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    andi a3, a2, 31
-; CHECK-NEXT:    slli a4, a1, 1
-; CHECK-NEXT:    xori a3, a3, 31
-; CHECK-NEXT:    srl a0, a0, a2
-; CHECK-NEXT:    sll a3, a4, a3
-; CHECK-NEXT:    or a0, a0, a3
-; CHECK-NEXT:    srl a1, a1, a2
-; CHECK-NEXT:    ret
+; MAC-LABEL: lshr_v31:
+; MAC:       # %bb.0:
+; MAC-NEXT:    andi a3, a2, 31
+; MAC-NEXT:    slli a4, a1, 1
+; MAC-NEXT:    xori a3, a3, 31
+; MAC-NEXT:    srl a0, a0, a2
+; MAC-NEXT:    sll a3, a4, a3
+; MAC-NEXT:    or a0, a0, a3
+; MAC-NEXT:    srl a1, a1, a2
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: lshr_v31:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    andi a3, a2, 31
+; ARITH-NEXT:    srl a2, a1, a2
+; ARITH-NEXT:    nsra a0, a0, a3
+; ARITH-NEXT:    mv a1, a2
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: lshr_v31:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    andi a3, a2, 31
+; BOTH-NEXT:    srl a2, a1, a2
+; BOTH-NEXT:    nsra a0, a0, a3
+; BOTH-NEXT:    mv a1, a2
+; BOTH-NEXT:    ret
   %m = and i32 %n, 31
   %zn = zext i32 %m to i64
   %r = lshr i64 %a, %zn
@@ -1309,16 +1463,32 @@ define i64 @lshr_v31(i64 %a, i32 %n) nounwind {
 }
 
 define i64 @ashr_v31(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: ashr_v31:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    andi a3, a2, 31
-; CHECK-NEXT:    slli a4, a1, 1
-; CHECK-NEXT:    xori a3, a3, 31
-; CHECK-NEXT:    srl a0, a0, a2
-; CHECK-NEXT:    sll a3, a4, a3
-; CHECK-NEXT:    or a0, a0, a3
-; CHECK-NEXT:    sra a1, a1, a2
-; CHECK-NEXT:    ret
+; MAC-LABEL: ashr_v31:
+; MAC:       # %bb.0:
+; MAC-NEXT:    andi a3, a2, 31
+; MAC-NEXT:    slli a4, a1, 1
+; MAC-NEXT:    xori a3, a3, 31
+; MAC-NEXT:    srl a0, a0, a2
+; MAC-NEXT:    sll a3, a4, a3
+; MAC-NEXT:    or a0, a0, a3
+; MAC-NEXT:    sra a1, a1, a2
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: ashr_v31:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    andi a3, a2, 31
+; ARITH-NEXT:    sra a2, a1, a2
+; ARITH-NEXT:    nsra a0, a0, a3
+; ARITH-NEXT:    mv a1, a2
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: ashr_v31:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    andi a3, a2, 31
+; BOTH-NEXT:    sra a2, a1, a2
+; BOTH-NEXT:    nsra a0, a0, a3
+; BOTH-NEXT:    mv a1, a2
+; BOTH-NEXT:    ret
   %m = and i32 %n, 31
   %zn = zext i32 %m to i64
   %r = ashr i64 %a, %zn
@@ -1326,15 +1496,27 @@ define i64 @ashr_v31(i64 %a, i32 %n) nounwind {
 }
 
 define i32 @narrow_lv31(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: narrow_lv31:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    andi a3, a2, 31
-; CHECK-NEXT:    slli a1, a1, 1
-; CHECK-NEXT:    xori a3, a3, 31
-; CHECK-NEXT:    srl a0, a0, a2
-; CHECK-NEXT:    sll a1, a1, a3
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    ret
+; MAC-LABEL: narrow_lv31:
+; MAC:       # %bb.0:
+; MAC-NEXT:    andi a3, a2, 31
+; MAC-NEXT:    slli a1, a1, 1
+; MAC-NEXT:    xori a3, a3, 31
+; MAC-NEXT:    srl a0, a0, a2
+; MAC-NEXT:    sll a1, a1, a3
+; MAC-NEXT:    or a0, a0, a1
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: narrow_lv31:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    andi a2, a2, 31
+; ARITH-NEXT:    nsra a0, a0, a2
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: narrow_lv31:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    andi a2, a2, 31
+; BOTH-NEXT:    nsra a0, a0, a2
+; BOTH-NEXT:    ret
   %m = and i32 %n, 31
   %zn = zext i32 %m to i64
   %s = lshr i64 %a, %zn
@@ -1374,25 +1556,47 @@ define i64 @zlshr_v31(i32 %a, i32 %n) nounwind {
 
 ; A logical right shift of a value that is known not to be negative.
 define i64 @lshr_pos_v(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: lshr_pos_v:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    slli a4, a1, 1
-; CHECK-NEXT:    srli a1, a4, 1
-; CHECK-NEXT:    addi a3, a2, -32
-; CHECK-NEXT:    srl a1, a1, a2
-; CHECK-NEXT:    bltz a3, .LBB54_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    mv a0, a1
-; CHECK-NEXT:    j .LBB54_3
-; CHECK-NEXT:  .LBB54_2:
-; CHECK-NEXT:    not a5, a2
-; CHECK-NEXT:    srl a0, a0, a2
-; CHECK-NEXT:    sll a2, a4, a5
-; CHECK-NEXT:    or a0, a0, a2
-; CHECK-NEXT:  .LBB54_3:
-; CHECK-NEXT:    srai a3, a3, 31
-; CHECK-NEXT:    and a1, a3, a1
-; CHECK-NEXT:    ret
+; MAC-LABEL: lshr_pos_v:
+; MAC:       # %bb.0:
+; MAC-NEXT:    slli a4, a1, 1
+; MAC-NEXT:    srli a1, a4, 1
+; MAC-NEXT:    addi a3, a2, -32
+; MAC-NEXT:    srl a1, a1, a2
+; MAC-NEXT:    bltz a3, .LBB54_2
+; MAC-NEXT:  # %bb.1:
+; MAC-NEXT:    mv a0, a1
+; MAC-NEXT:    j .LBB54_3
+; MAC-NEXT:  .LBB54_2:
+; MAC-NEXT:    not a5, a2
+; MAC-NEXT:    srl a0, a0, a2
+; MAC-NEXT:    sll a2, a4, a5
+; MAC-NEXT:    or a0, a0, a2
+; MAC-NEXT:  .LBB54_3:
+; MAC-NEXT:    srai a3, a3, 31
+; MAC-NEXT:    and a1, a3, a1
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: lshr_pos_v:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    slli a1, a1, 1
+; ARITH-NEXT:    srli a1, a1, 1
+; ARITH-NEXT:    slli a3, a2, 26
+; ARITH-NEXT:    srl a4, a1, a2
+; ARITH-NEXT:    srai a3, a3, 31
+; ARITH-NEXT:    nsra a0, a0, a2
+; ARITH-NEXT:    andn a1, a4, a3
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: lshr_pos_v:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    slli a1, a1, 1
+; BOTH-NEXT:    srli a1, a1, 1
+; BOTH-NEXT:    slli a3, a2, 26
+; BOTH-NEXT:    srl a4, a1, a2
+; BOTH-NEXT:    srai a3, a3, 31
+; BOTH-NEXT:    nsra a0, a0, a2
+; BOTH-NEXT:    andn a1, a4, a3
+; BOTH-NEXT:    ret
   %p = and i64 %a, 9223372036854775807
   %zn = zext i32 %n to i64
   %r = lshr i64 %p, %zn
@@ -1401,25 +1605,53 @@ define i64 @lshr_pos_v(i64 %a, i32 %n) nounwind {
 
 ; A variable amount with a mask that keeps all the amounts of a 64-bit shift.
 define i64 @shl_v63(i64 %a, i32 %n) nounwind {
-; CHECK-LABEL: shl_v63:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    andi a4, a2, 63
-; CHECK-NEXT:    addi a3, a4, -32
-; CHECK-NEXT:    bltz a3, .LBB55_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    sll a1, a0, a4
-; CHECK-NEXT:    j .LBB55_3
-; CHECK-NEXT:  .LBB55_2:
-; CHECK-NEXT:    srli a5, a0, 1
-; CHECK-NEXT:    not a4, a4
-; CHECK-NEXT:    sll a1, a1, a2
-; CHECK-NEXT:    srl a4, a5, a4
-; CHECK-NEXT:    or a1, a1, a4
-; CHECK-NEXT:  .LBB55_3:
-; CHECK-NEXT:    sll a0, a0, a2
-; CHECK-NEXT:    srai a3, a3, 31
-; CHECK-NEXT:    and a0, a3, a0
-; CHECK-NEXT:    ret
+; MAC-LABEL: shl_v63:
+; MAC:       # %bb.0:
+; MAC-NEXT:    andi a4, a2, 63
+; MAC-NEXT:    addi a3, a4, -32
+; MAC-NEXT:    bltz a3, .LBB55_2
+; MAC-NEXT:  # %bb.1:
+; MAC-NEXT:    sll a1, a0, a4
+; MAC-NEXT:    j .LBB55_3
+; MAC-NEXT:  .LBB55_2:
+; MAC-NEXT:    srli a5, a0, 1
+; MAC-NEXT:    not a4, a4
+; MAC-NEXT:    sll a1, a1, a2
+; MAC-NEXT:    srl a4, a5, a4
+; MAC-NEXT:    or a1, a1, a4
+; MAC-NEXT:  .LBB55_3:
+; MAC-NEXT:    sll a0, a0, a2
+; MAC-NEXT:    srai a3, a3, 31
+; MAC-NEXT:    and a0, a3, a0
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: shl_v63:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    li a3, 32
+; ARITH-NEXT:    sub a3, a3, a2
+; ARITH-NEXT:    nsra a1, a0, a3
+; ARITH-NEXT:    slli a3, a2, 26
+; ARITH-NEXT:    srai a3, a3, 31
+; ARITH-NEXT:    sll a0, a0, a2
+; ARITH-NEXT:    andn a1, a1, a3
+; ARITH-NEXT:    and a2, a0, a3
+; ARITH-NEXT:    or a1, a1, a2
+; ARITH-NEXT:    andn a0, a0, a3
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: shl_v63:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    li a3, 32
+; BOTH-NEXT:    sub a3, a3, a2
+; BOTH-NEXT:    nsra a1, a0, a3
+; BOTH-NEXT:    slli a3, a2, 26
+; BOTH-NEXT:    srai a3, a3, 31
+; BOTH-NEXT:    sll a0, a0, a2
+; BOTH-NEXT:    andn a1, a1, a3
+; BOTH-NEXT:    and a2, a0, a3
+; BOTH-NEXT:    or a1, a1, a2
+; BOTH-NEXT:    andn a0, a0, a3
+; BOTH-NEXT:    ret
   %m = and i32 %n, 63
   %zn = zext i32 %m to i64
   %r = shl i64 %a, %zn

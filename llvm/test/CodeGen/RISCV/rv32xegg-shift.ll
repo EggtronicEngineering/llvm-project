@@ -8,21 +8,16 @@
 define i64 @shl_v(i64 %a, i32 %n) nounwind {
 ; CHECK-LABEL: shl_v:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a4, a2, -32
-; CHECK-NEXT:    sll a3, a0, a2
-; CHECK-NEXT:    bltz a4, .LBB0_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    mv a1, a3
-; CHECK-NEXT:    j .LBB0_3
-; CHECK-NEXT:  .LBB0_2:
-; CHECK-NEXT:    not a5, a2
-; CHECK-NEXT:    srli a0, a0, 1
-; CHECK-NEXT:    sll a1, a1, a2
-; CHECK-NEXT:    srl a0, a0, a5
-; CHECK-NEXT:    or a1, a1, a0
-; CHECK-NEXT:  .LBB0_3:
-; CHECK-NEXT:    srai a0, a4, 31
-; CHECK-NEXT:    and a0, a0, a3
+; CHECK-NEXT:    li a3, 32
+; CHECK-NEXT:    sub a3, a3, a2
+; CHECK-NEXT:    nsra a1, a0, a3
+; CHECK-NEXT:    sll a0, a0, a2
+; CHECK-NEXT:    addi a2, a2, -32
+; CHECK-NEXT:    xor a1, a1, a0
+; CHECK-NEXT:    srai a2, a2, 31
+; CHECK-NEXT:    and a1, a1, a2
+; CHECK-NEXT:    xor a1, a0, a1
+; CHECK-NEXT:    and a0, a0, a2
 ; CHECK-NEXT:    ret
   %zn = zext i32 %n to i64
   %r = shl i64 %a, %zn
@@ -32,21 +27,14 @@ define i64 @shl_v(i64 %a, i32 %n) nounwind {
 define i64 @lshr_v(i64 %a, i32 %n) nounwind {
 ; CHECK-LABEL: lshr_v:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a4, a2, -32
-; CHECK-NEXT:    srl a3, a1, a2
-; CHECK-NEXT:    bltz a4, .LBB1_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    mv a0, a3
-; CHECK-NEXT:    j .LBB1_3
-; CHECK-NEXT:  .LBB1_2:
-; CHECK-NEXT:    not a5, a2
-; CHECK-NEXT:    slli a1, a1, 1
-; CHECK-NEXT:    srl a0, a0, a2
-; CHECK-NEXT:    sll a1, a1, a5
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:  .LBB1_3:
-; CHECK-NEXT:    srai a1, a4, 31
-; CHECK-NEXT:    and a1, a1, a3
+; CHECK-NEXT:    addi a3, a2, -32
+; CHECK-NEXT:    srl a4, a1, a2
+; CHECK-NEXT:    nsra a0, a0, a2
+; CHECK-NEXT:    xor a0, a0, a4
+; CHECK-NEXT:    srai a1, a3, 31
+; CHECK-NEXT:    and a0, a0, a1
+; CHECK-NEXT:    xor a0, a4, a0
+; CHECK-NEXT:    and a1, a4, a1
 ; CHECK-NEXT:    ret
   %zn = zext i32 %n to i64
   %r = lshr i64 %a, %zn
@@ -60,7 +48,7 @@ define i32 @shl_lo(i64 %a, i32 %n) nounwind {
 ; CHECK-NEXT:    addi a1, a2, -32
 ; CHECK-NEXT:    sll a0, a0, a2
 ; CHECK-NEXT:    srai a1, a1, 31
-; CHECK-NEXT:    and a0, a1, a0
+; CHECK-NEXT:    and a0, a0, a1
 ; CHECK-NEXT:    ret
   %zn = zext i32 %n to i64
   %s = shl i64 %a, %zn
@@ -74,7 +62,7 @@ define i32 @lshr_hi(i64 %a, i32 %n) nounwind {
 ; CHECK-NEXT:    addi a0, a2, -32
 ; CHECK-NEXT:    srl a1, a1, a2
 ; CHECK-NEXT:    srai a0, a0, 31
-; CHECK-NEXT:    and a0, a0, a1
+; CHECK-NEXT:    and a0, a1, a0
 ; CHECK-NEXT:    ret
   %zn = zext i32 %n to i64
   %s = lshr i64 %a, %zn

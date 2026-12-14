@@ -19,7 +19,7 @@
  *   addd, subd               a + b, a - b, -a    on 64-bit values
  *   waddau, wsubau           acc + ua, acc - ua  ua a uint32_t
  *   nsrli, nsrai             x >> k, x << k      x 64-bit, k a constant
- *   nsra                     x >> n              x an int64_t
+ *   nsra                     x >> n, x << n      x 64-bit, n a variable
  *   cv.mac, cv.msu           acc + a * b, acc - a * b   on 32-bit values
  *
  * Each intrinsic below emits exactly its one instruction, whatever the

@@ -10681,6 +10681,56 @@ SDValue RISCVTargetLowering::lowerRETURNADDR(SDValue Op,
   return DAG.getCopyFromReg(DAG.getEntryNode(), DL, Reg, XLenVT);
 }
 
+/// If \p Shamt is an AND with a constant that keeps its low \p Bits bits,
+/// return the value before the AND, and \p Shamt otherwise. For a use of a
+/// shift amount that reads those bits only, where the AND has other uses and
+/// the DAG combiner would keep it.
+static SDValue peekThroughShamtMask(SDValue Shamt, unsigned Bits) {
+  if (Shamt.getOpcode() == ISD::AND &&
+      isa<ConstantSDNode>(Shamt.getOperand(1)) &&
+      Shamt.getConstantOperandAPInt(1).countr_one() >= Bits)
+    return Shamt.getOperand(0);
+  return Shamt;
+}
+
+/// Return \p IfSmall when \p Shamt < XLen and \p IfBig otherwise, without a
+/// branch. \p Shamt is the amount of a shift of 2 * XLen bits and is below
+/// 2 * XLen. With an \p IfBig of zero this folds to one AND of \p IfSmall.
+static SDValue selectOnShamtBelowXLen(SelectionDAG &DAG, const SDLoc &DL,
+                                      SDValue Shamt, SDValue IfSmall,
+                                      SDValue IfBig,
+                                      const RISCVSubtarget &Subtarget) {
+  EVT VT = Shamt.getValueType();
+  unsigned XLen = Subtarget.getXLen();
+
+  if (Subtarget.hasStdExtZbb() || Subtarget.hasStdExtZbkb()) {
+    // With ANDN: a mask that is -1 when Shamt >= XLen, 0 otherwise. It reads
+    // one bit of Shamt, so no mask that the amount has in the source is kept
+    // for it.
+    SDValue ShAmtExt =
+        DAG.getNode(ISD::SHL, DL, VT, Shamt,
+                    DAG.getConstant(XLen - Log2_32(XLen) - 1, DL, VT));
+    SDValue Mask = DAG.getNode(ISD::SRA, DL, VT, ShAmtExt,
+                               DAG.getConstant(XLen - 1, DL, VT));
+    // (IfSmall & ~Mask) | (IfBig & Mask)
+    SDValue SmallMasked =
+        DAG.getNode(ISD::AND, DL, VT, IfSmall, DAG.getNOT(DL, Mask, VT));
+    SDValue BigMasked = DAG.getNode(ISD::AND, DL, VT, IfBig, Mask);
+    return DAG.getNode(ISD::OR, DL, VT, SmallMasked, BigMasked,
+                       SDNodeFlags::Disjoint);
+  }
+
+  // Without ANDN: a mask that is -1 when Shamt < XLen, 0 otherwise.
+  SDValue ShamtMinusXLen = DAG.getNode(
+      ISD::ADD, DL, VT, Shamt, DAG.getSignedConstant(-(int)XLen, DL, VT));
+  SDValue Mask = DAG.getNode(ISD::SRA, DL, VT, ShamtMinusXLen,
+                             DAG.getConstant(XLen - 1, DL, VT));
+  // IfBig ^ ((IfSmall ^ IfBig) & Mask)
+  SDValue Diff = DAG.getNode(ISD::XOR, DL, VT, IfSmall, IfBig);
+  return DAG.getNode(ISD::XOR, DL, VT, IfBig,
+                     DAG.getNode(ISD::AND, DL, VT, Diff, Mask));
+}
+
 SDValue RISCVTargetLowering::lowerShiftLeftParts(SDValue Op,
                                                  SelectionDAG &DAG) const {
   SDLoc DL(Op);
@@ -10719,6 +10769,31 @@ SDValue RISCVTargetLowering::lowerShiftLeftParts(SDValue Op,
 
     // LoRes = LoRes & ~Mask (clear when Shamt >= XLen)
     LoRes = DAG.getNode(ISD::AND, DL, VT, LoRes, DAG.getNOT(DL, Mask, VT));
+
+    return DAG.getMergeValues({LoRes, HiRes}, DL);
+  }
+
+  // XEggArith has no SLX, and uses NSRA for the high part: it is the low word
+  // of the pair shifted right by XLen - Shamt. With a high word of zero the
+  // expansion below is as short and builds no register pair.
+  if (Subtarget.hasPairArith() && !isNullConstant(Hi)) {
+    // HiRes = nsra {Hi, Lo}, (XLen - Shamt) - correct when Shamt <= XLen:
+    // none of the sign bits that NSRA shifts in reaches the low word then.
+    // NSRA reads 6 bits of shift amount.
+    SDValue RevShamt =
+        DAG.getNode(ISD::SUB, DL, VT, DAG.getConstant(XLen, DL, VT),
+                    peekThroughShamtMask(Shamt, 6));
+    SDValue HiRes = DAG.getNode(RISCVISD::NSRA, DL, VT, Lo, Hi, RevShamt);
+    // LoRes = Lo << Shamt - correct when Shamt < XLen.
+    // Mask shift amount to avoid UB when Shamt >= XLen.
+    SDValue ShamtMasked =
+        DAG.getNode(ISD::AND, DL, VT, Shamt, DAG.getConstant(XLen - 1, DL, VT));
+    SDValue LoRes = DAG.getNode(ISD::SHL, DL, VT, Lo, ShamtMasked);
+
+    // When Shamt >= XLen: HiRes = LoRes, LoRes = 0
+    HiRes = selectOnShamtBelowXLen(DAG, DL, Shamt, HiRes, LoRes, Subtarget);
+    LoRes = selectOnShamtBelowXLen(DAG, DL, Shamt, LoRes,
+                                   DAG.getConstant(0, DL, VT), Subtarget);
 
     return DAG.getMergeValues({LoRes, HiRes}, DL);
   }
@@ -10816,6 +10891,30 @@ SDValue RISCVTargetLowering::lowerShiftRightParts(SDValue Op, SelectionDAG &DAG,
       // andn hi, hi, mask - clears hi when shamt >= XLen
       HiRes = DAG.getNode(ISD::AND, DL, VT, HiRes, DAG.getNOT(DL, Mask, VT));
     }
+
+    return DAG.getMergeValues({LoRes, HiRes}, DL);
+  }
+
+  // XEggArith uses NSRA for the low part of the logical shift as well. None
+  // of the sign bits that NSRA shifts in reaches the low word when
+  // Shamt <= XLen, and they are zeros if the value is known not to be
+  // negative.
+  if (!IsSRA && Subtarget.hasPairArith()) {
+    unsigned XLen = Subtarget.getXLen();
+
+    SDValue LoRes = DAG.getNode(RISCVISD::NSRA, DL, VT, Lo, Hi, Shamt);
+    // HiRes = Hi >> Shamt - correct when Shamt < XLen.
+    // Mask shift amount to avoid UB when Shamt >= XLen.
+    SDValue ShamtMasked =
+        DAG.getNode(ISD::AND, DL, VT, Shamt, DAG.getConstant(XLen - 1, DL, VT));
+    SDValue HiRes = DAG.getNode(ISD::SRL, DL, VT, Hi, ShamtMasked);
+
+    // When Shamt >= XLen: LoRes = HiRes, which is Hi >> (Shamt - XLen) then,
+    // and HiRes = 0
+    if (!DAG.SignBitIsZero(Hi))
+      LoRes = selectOnShamtBelowXLen(DAG, DL, Shamt, LoRes, HiRes, Subtarget);
+    HiRes = selectOnShamtBelowXLen(DAG, DL, Shamt, HiRes,
+                                   DAG.getConstant(0, DL, VT), Subtarget);
 
     return DAG.getMergeValues({LoRes, HiRes}, DL);
   }
@@ -15700,7 +15799,18 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
       // lowerShiftLeftParts/lowerShiftRightParts, and shifts >= 32 use default
       // legalization.
       auto *ShAmtC = dyn_cast<ConstantSDNode>(N->getOperand(1));
-      if (!ShAmtC || ShAmtC->getZExtValue() >= 32)
+
+      // XEggArith also takes a non-constant shift that is known to be < 32
+      // here, with NSRA: the default legalization has an expansion of its own
+      // for such a shift and never gets to lowerShift*Parts. With a high word
+      // that is known to be zero that expansion is the better one, as it
+      // folds to 32-bit shifts.
+      bool IsSmallVarShAmt =
+          !ShAmtC && !Subtarget.hasStdExtP() &&
+          DAG.computeKnownBits(ShAmt).getMaxValue().ult(32) &&
+          !DAG.MaskedValueIsZero(LHS, APInt::getHighBitsSet(64, 32));
+
+      if (!IsSmallVarShAmt && (!ShAmtC || ShAmtC->getZExtValue() >= 32))
         break;
 
       auto [Lo, Hi] = DAG.SplitScalar(LHS, DL, MVT::i32, MVT::i32);
@@ -15710,18 +15820,32 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
       if (ShAmt.getValueType() != MVT::i32)
         ShAmt = DAG.getZExtOrTrunc(ShAmt, DL, MVT::i32);
 
+      // The pair is shifted right by at most 32 below. NSRA and NSRL give the
+      // same for that, as no bit shifted in reaches the low word, so NSRA,
+      // which XEggArith has, also does what NSRL by a register would.
       SDValue LoRes, HiRes;
       if (N->getOpcode() == ISD::SHL) {
         // Lo = slli Lo, shamt
         // Hi = nsrli {Hi, Lo}, (32 - shamt)
-        uint64_t ShAmtVal = ShAmtC->getZExtValue();
         LoRes = DAG.getNode(ISD::SHL, DL, MVT::i32, Lo, ShAmt);
-        HiRes = DAG.getNode(RISCVISD::NSRL, DL, MVT::i32, Lo, Hi,
-                            DAG.getConstant(32 - ShAmtVal, DL, MVT::i32));
+        if (ShAmtC) {
+          uint64_t ShAmtVal = ShAmtC->getZExtValue();
+          HiRes = DAG.getNode(RISCVISD::NSRL, DL, MVT::i32, Lo, Hi,
+                              DAG.getConstant(32 - ShAmtVal, DL, MVT::i32));
+        } else {
+          // Hi = nsra {Hi, Lo}, (32 - shamt), with 32 - shamt computed as
+          // -(shamt | -32), which reads the low 5 bits of the amount only.
+          SDValue RevShAmt =
+              DAG.getNode(ISD::OR, DL, MVT::i32, peekThroughShamtMask(ShAmt, 5),
+                          DAG.getSignedConstant(-32, DL, MVT::i32));
+          RevShAmt = DAG.getNegative(RevShAmt, DL, MVT::i32);
+          HiRes = DAG.getNode(RISCVISD::NSRA, DL, MVT::i32, Lo, Hi, RevShAmt);
+        }
       } else {
         bool IsSRA = N->getOpcode() == ISD::SRA;
-        LoRes = DAG.getNode(IsSRA ? RISCVISD::NSRA : RISCVISD::NSRL, DL,
-                            MVT::i32, Lo, Hi, ShAmt);
+        LoRes =
+            DAG.getNode((IsSRA || !ShAmtC) ? RISCVISD::NSRA : RISCVISD::NSRL,
+                        DL, MVT::i32, Lo, Hi, ShAmt);
         HiRes =
             DAG.getNode(IsSRA ? ISD::SRA : ISD::SRL, DL, MVT::i32, Hi, ShAmt);
       }
