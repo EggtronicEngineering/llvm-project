@@ -103,6 +103,89 @@ int32_t test_nsrai(int64_t x) { return __riscv_egg_nsrai(x, 63); }
 // CHECK-NEXT:  ret
 int32_t test_nsra(int64_t x, uint32_t n) { return __riscv_egg_nsra(x, n); }
 
+// CHECK-LABEL: test_waddu:
+// CHECK:       waddu a0, a0, a1
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint64_t test_waddu(uint32_t a, uint32_t b) { return __riscv_egg_waddu(a, b); }
+
+// CHECK-LABEL: test_wsubu:
+// CHECK:       wsubu a0, a0, a1
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint64_t test_wsubu(uint32_t a, uint32_t b) { return __riscv_egg_wsubu(a, b); }
+
+// CHECK-LABEL: test_wsll:
+// CHECK:       wsll a0, a0, a1
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint64_t test_wsll(uint32_t a, uint32_t n) { return __riscv_egg_wsll(a, n); }
+
+// CHECK-LABEL: test_wsla:
+// CHECK:       wsla a0, a0, a1
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+int64_t test_wsla(int32_t a, uint32_t n) { return __riscv_egg_wsla(a, n); }
+
+// CHECK-LABEL: test_wslli:
+// CHECK:       wslli a0, a0, 13
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint64_t test_wslli(uint32_t a) { return __riscv_egg_wslli(a, 13); }
+
+// CHECK-LABEL: test_wslai:
+// CHECK:       wslai a0, a0, 63
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+int64_t test_wslai(int32_t a) { return __riscv_egg_wslai(a, 63); }
+
+// CHECK-LABEL: test_nsrl:
+// CHECK:       nsrl a0, a0, a2
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint32_t test_nsrl(uint64_t x, uint32_t n) { return __riscv_egg_nsrl(x, n); }
+
+// The destination of the next five is their first operand as well.
+// CHECK-LABEL: test_slx:
+// CHECK:       slx a0, a1, a2
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint32_t test_slx(uint32_t hi, uint32_t lo, uint32_t n) {
+  return __riscv_egg_slx(hi, lo, n);
+}
+
+// CHECK-LABEL: test_srx:
+// CHECK:       srx a0, a1, a2
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint32_t test_srx(uint32_t lo, uint32_t hi, uint32_t n) {
+  return __riscv_egg_srx(lo, hi, n);
+}
+
+// CHECK-LABEL: test_mvm:
+// CHECK:       mvm a0, a1, a2
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint32_t test_mvm(uint32_t d, uint32_t a, uint32_t mask) {
+  return __riscv_egg_mvm(d, a, mask);
+}
+
+// CHECK-LABEL: test_mvmn:
+// CHECK:       mvmn a0, a1, a2
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint32_t test_mvmn(uint32_t d, uint32_t a, uint32_t mask) {
+  return __riscv_egg_mvmn(d, a, mask);
+}
+
+// CHECK-LABEL: test_merge:
+// CHECK:       merge a0, a1, a2
+// CHECK-NEXT:  #NO_APP
+// CHECK-NEXT:  ret
+uint32_t test_merge(uint32_t mask, uint32_t a, uint32_t b) {
+  return __riscv_egg_merge(mask, a, b);
+}
+
 // cv.mac and cv.msu come with the header too.
 // CHECK-LABEL: test_mac:
 // CHECK:       cv.mac

@@ -17,9 +17,14 @@
  *                                                 combinations of signs
  *   wmacc, wmaccu, wmaccsu   acc + (int64_t)a * b
  *   addd, subd               a + b, a - b, -a    on 64-bit values
+ *   waddu, wsubu             (uint64_t)ua + ub, (uint64_t)ua - ub
  *   waddau, wsubau           acc + ua, acc - ua  ua a uint32_t
+ *   wsll, wsla               (uint64_t)ua << n, (int64_t)a << n
+ *   wslli, wslai             the same by a constant below 32
  *   nsrli, nsrai             x >> k, x << k      x 64-bit, k a constant
- *   nsra                     x >> n, x << n      x 64-bit, n a variable
+ *   nsrl, nsra               x >> n              x 64-bit, n a variable
+ *   slx, srx                 x << n, and x >> n with n known below 32
+ *   mvm, mvmn, merge         (a & m) | (b & ~m)  on 32-bit values
  *   cv.mac, cv.msu           acc + a * b, acc - a * b   on 32-bit values
  *
  * Each intrinsic below emits exactly its one instruction, whatever the
@@ -142,13 +147,96 @@ static __inline__ uint64_t __DEFAULT_FN_ATTRS __riscv_egg_wsubau(uint64_t __acc,
   return __acc;
 }
 
-/* nsra rd, rs1, rs2: rd = the low 32 bits of rs1 shifted right arithmetically
- * by the low six bits of rs2, rs1 a 64-bit value. */
+/* waddu rd, rs1, rs2: rd = rs1 + rs2, both zero extended. */
+static __inline__ uint64_t __DEFAULT_FN_ATTRS __riscv_egg_waddu(uint32_t __a,
+                                                                uint32_t __b) {
+  uint64_t __r;
+  __asm__("waddu %0, %1, %2" : "=R"(__r) : "r"(__a), "r"(__b));
+  return __r;
+}
+
+/* wsubu rd, rs1, rs2: rd = rs1 - rs2, both zero extended. */
+static __inline__ uint64_t __DEFAULT_FN_ATTRS __riscv_egg_wsubu(uint32_t __a,
+                                                                uint32_t __b) {
+  uint64_t __r;
+  __asm__("wsubu %0, %1, %2" : "=R"(__r) : "r"(__a), "r"(__b));
+  return __r;
+}
+
+/* wsll rd, rs1, rs2: rd = rs1, zero extended to 64 bits, shifted left by the
+ * low six bits of rs2. */
+static __inline__ uint64_t __DEFAULT_FN_ATTRS __riscv_egg_wsll(uint32_t __a,
+                                                               uint32_t __n) {
+  uint64_t __r;
+  __asm__("wsll %0, %1, %2" : "=R"(__r) : "r"(__a), "r"(__n));
+  return __r;
+}
+
+/* wsla rd, rs1, rs2: as wsll, with rs1 sign extended. */
+static __inline__ int64_t __DEFAULT_FN_ATTRS __riscv_egg_wsla(int32_t __a,
+                                                              uint32_t __n) {
+  int64_t __r;
+  __asm__("wsla %0, %1, %2" : "=R"(__r) : "r"(__a), "r"(__n));
+  return __r;
+}
+
+/* nsrl rd, rs1, rs2: rd = the low 32 bits of rs1 shifted right logically by
+ * the low six bits of rs2, rs1 a 64-bit value. */
+static __inline__ uint32_t __DEFAULT_FN_ATTRS __riscv_egg_nsrl(uint64_t __x,
+                                                               uint32_t __n) {
+  uint32_t __r;
+  __asm__("nsrl %0, %1, %2" : "=r"(__r) : "R"(__x), "r"(__n));
+  return __r;
+}
+
+/* nsra rd, rs1, rs2: as nsrl, with an arithmetic shift. */
 static __inline__ int32_t __DEFAULT_FN_ATTRS __riscv_egg_nsra(int64_t __x,
                                                               uint32_t __n) {
   int32_t __r;
   __asm__("nsra %0, %1, %2" : "=r"(__r) : "R"(__x), "r"(__n));
   return __r;
+}
+
+/* slx rd, rs1, rs2: rd above rs1 as one 64-bit word, shifted left by the low
+ * five bits of rs2. rd = the high 32 bits of the result. */
+static __inline__ uint32_t __DEFAULT_FN_ATTRS __riscv_egg_slx(uint32_t __hi,
+                                                              uint32_t __lo,
+                                                              uint32_t __n) {
+  __asm__("slx %0, %1, %2" : "+r"(__hi) : "r"(__lo), "r"(__n));
+  return __hi;
+}
+
+/* srx rd, rs1, rs2: rs1 above rd as one 64-bit word, shifted right by the low
+ * five bits of rs2. rd = the low 32 bits of the result. */
+static __inline__ uint32_t __DEFAULT_FN_ATTRS __riscv_egg_srx(uint32_t __lo,
+                                                              uint32_t __hi,
+                                                              uint32_t __n) {
+  __asm__("srx %0, %1, %2" : "+r"(__lo) : "r"(__hi), "r"(__n));
+  return __lo;
+}
+
+/* mvm rd, rs1, rs2: rd = rs1 where rs2 has a bit set, rd elsewhere. */
+static __inline__ uint32_t __DEFAULT_FN_ATTRS __riscv_egg_mvm(uint32_t __d,
+                                                              uint32_t __a,
+                                                              uint32_t __mask) {
+  __asm__("mvm %0, %1, %2" : "+r"(__d) : "r"(__a), "r"(__mask));
+  return __d;
+}
+
+/* mvmn rd, rs1, rs2: rd = rd where rs2 has a bit set, rs1 elsewhere. */
+static __inline__ uint32_t __DEFAULT_FN_ATTRS
+__riscv_egg_mvmn(uint32_t __d, uint32_t __a, uint32_t __mask) {
+  __asm__("mvmn %0, %1, %2" : "+r"(__d) : "r"(__a), "r"(__mask));
+  return __d;
+}
+
+/* merge rd, rs1, rs2: rd = rs2 where rd has a bit set, rs1 elsewhere. The
+ * mask is the destination. */
+static __inline__ uint32_t __DEFAULT_FN_ATTRS __riscv_egg_merge(uint32_t __mask,
+                                                                uint32_t __a,
+                                                                uint32_t __b) {
+  __asm__("merge %0, %1, %2" : "+r"(__mask) : "r"(__a), "r"(__b));
+  return __mask;
 }
 
 /* nsrli rd, rs1, shamt: rd = the low 32 bits of rs1 shifted right logically
@@ -168,6 +256,25 @@ static __inline__ int32_t __DEFAULT_FN_ATTRS __riscv_egg_nsra(int64_t __x,
     int64_t __egg_x = (__x);                                                   \
     int32_t __egg_r;                                                           \
     __asm__("nsrai %0, %1, %2" : "=r"(__egg_r) : "R"(__egg_x), "i"(__shamt));  \
+    __egg_r;                                                                   \
+  })
+
+/* wslli rd, rs1, shamt: rd = rs1, zero extended to 64 bits, shifted left by
+ * shamt, a constant from 0 to 63 as for nsrli. */
+#define __riscv_egg_wslli(__a, __shamt)                                        \
+  __extension__({                                                              \
+    uint32_t __egg_a = (__a);                                                  \
+    uint64_t __egg_r;                                                          \
+    __asm__("wslli %0, %1, %2" : "=R"(__egg_r) : "r"(__egg_a), "i"(__shamt));  \
+    __egg_r;                                                                   \
+  })
+
+/* wslai rd, rs1, shamt: as wslli, with rs1 sign extended. */
+#define __riscv_egg_wslai(__a, __shamt)                                        \
+  __extension__({                                                              \
+    int32_t __egg_a = (__a);                                                   \
+    int64_t __egg_r;                                                           \
+    __asm__("wslai %0, %1, %2" : "=R"(__egg_r) : "r"(__egg_a), "i"(__shamt));  \
     __egg_r;                                                                   \
   })
 
