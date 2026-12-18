@@ -1659,6 +1659,324 @@ define i64 @shl_v63(i64 %a, i32 %n) nounwind {
 }
 
 ;
+; Left shifts of a 32-bit value extended to 64 bits, by a constant below 32
+; and by one from 32 up
+;
+
+define i64 @zshl_c(i32 %a) nounwind {
+; MAC-LABEL: zshl_c:
+; MAC:       # %bb.0:
+; MAC-NEXT:    slli a2, a0, 5
+; MAC-NEXT:    srli a1, a0, 27
+; MAC-NEXT:    mv a0, a2
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: zshl_c:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    li a1, 0
+; ARITH-NEXT:    nsrli a1, a0, 27
+; ARITH-NEXT:    slli a0, a0, 5
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: zshl_c:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    li a1, 0
+; BOTH-NEXT:    nsrli a1, a0, 27
+; BOTH-NEXT:    slli a0, a0, 5
+; BOTH-NEXT:    ret
+  %z = zext i32 %a to i64
+  %r = shl i64 %z, 5
+  ret i64 %r
+}
+
+define i64 @sshl_c(i32 %a) nounwind {
+; MAC-LABEL: sshl_c:
+; MAC:       # %bb.0:
+; MAC-NEXT:    srai a1, a0, 31
+; MAC-NEXT:    srli a2, a0, 27
+; MAC-NEXT:    slli a1, a1, 5
+; MAC-NEXT:    or a1, a1, a2
+; MAC-NEXT:    slli a0, a0, 5
+; MAC-NEXT:    ret
+;
+; ARITH-LABEL: sshl_c:
+; ARITH:       # %bb.0:
+; ARITH-NEXT:    srai a1, a0, 31
+; ARITH-NEXT:    nsrli a1, a0, 27
+; ARITH-NEXT:    slli a0, a0, 5
+; ARITH-NEXT:    ret
+;
+; BOTH-LABEL: sshl_c:
+; BOTH:       # %bb.0:
+; BOTH-NEXT:    srai a1, a0, 31
+; BOTH-NEXT:    nsrli a1, a0, 27
+; BOTH-NEXT:    slli a0, a0, 5
+; BOTH-NEXT:    ret
+  %s = sext i32 %a to i64
+  %r = shl i64 %s, 5
+  ret i64 %r
+}
+
+define i64 @zshl_c40(i32 %a) nounwind {
+; CHECK-LABEL: zshl_c40:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    mv a1, a0
+; CHECK-NEXT:    li a0, 0
+; CHECK-NEXT:    slli a1, a1, 8
+; CHECK-NEXT:    ret
+  %z = zext i32 %a to i64
+  %r = shl i64 %z, 40
+  ret i64 %r
+}
+
+define i64 @sshl_c40(i32 %a) nounwind {
+; CHECK-LABEL: sshl_c40:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    mv a1, a0
+; CHECK-NEXT:    li a0, 0
+; CHECK-NEXT:    slli a1, a1, 8
+; CHECK-NEXT:    ret
+  %s = sext i32 %a to i64
+  %r = shl i64 %s, 40
+  ret i64 %r
+}
+
+;
+; Two registers shifted as one 64-bit word
+;
+
+define i32 @fshl32(i32 %hi, i32 %lo, i32 %n) nounwind {
+; CHECK-LABEL: fshl32:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    not a3, a2
+; CHECK-NEXT:    srli a1, a1, 1
+; CHECK-NEXT:    sll a0, a0, a2
+; CHECK-NEXT:    srl a1, a1, a3
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    ret
+  %r = call i32 @llvm.fshl.i32(i32 %hi, i32 %lo, i32 %n)
+  ret i32 %r
+}
+
+define i32 @fshr32(i32 %hi, i32 %lo, i32 %n) nounwind {
+; CHECK-LABEL: fshr32:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    not a3, a2
+; CHECK-NEXT:    slli a0, a0, 1
+; CHECK-NEXT:    srl a1, a1, a2
+; CHECK-NEXT:    sll a0, a0, a3
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    ret
+  %r = call i32 @llvm.fshr.i32(i32 %hi, i32 %lo, i32 %n)
+  ret i32 %r
+}
+
+; The word that is kept is not in the result register.
+define i32 @fshl32_lo_first(i32 %lo, i32 %hi, i32 %n) nounwind {
+; CHECK-LABEL: fshl32_lo_first:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    not a3, a2
+; CHECK-NEXT:    srli a0, a0, 1
+; CHECK-NEXT:    sll a1, a1, a2
+; CHECK-NEXT:    srl a0, a0, a3
+; CHECK-NEXT:    or a0, a1, a0
+; CHECK-NEXT:    ret
+  %r = call i32 @llvm.fshl.i32(i32 %hi, i32 %lo, i32 %n)
+  ret i32 %r
+}
+
+; A constant amount.
+define i32 @fshl32_c(i32 %hi, i32 %lo) nounwind {
+; CHECK-LABEL: fshl32_c:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    srli a1, a1, 25
+; CHECK-NEXT:    slli a0, a0, 7
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    ret
+  %r = call i32 @llvm.fshl.i32(i32 %hi, i32 %lo, i32 7)
+  ret i32 %r
+}
+
+; A rotate of 32 bits is a Zbb instruction.
+define i32 @rotl32(i32 %a, i32 %n) nounwind {
+; CHECK-LABEL: rotl32:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    rol a0, a0, a1
+; CHECK-NEXT:    ret
+  %r = call i32 @llvm.fshl.i32(i32 %a, i32 %a, i32 %n)
+  ret i32 %r
+}
+
+; A rotate of 64 bits.
+define i64 @rotl64(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: rotl64:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    slli a5, a2, 26
+; CHECK-NEXT:    srli a5, a5, 31
+; CHECK-NEXT:    mv a3, a1
+; CHECK-NEXT:    bnez a5, .LBB65_2
+; CHECK-NEXT:  # %bb.1:
+; CHECK-NEXT:    mv a3, a0
+; CHECK-NEXT:  .LBB65_2:
+; CHECK-NEXT:    sll a4, a3, a2
+; CHECK-NEXT:    bnez a5, .LBB65_4
+; CHECK-NEXT:  # %bb.3:
+; CHECK-NEXT:    mv a0, a1
+; CHECK-NEXT:  .LBB65_4:
+; CHECK-NEXT:    srli a1, a0, 1
+; CHECK-NEXT:    not a5, a2
+; CHECK-NEXT:    srli a3, a3, 1
+; CHECK-NEXT:    srl a1, a1, a5
+; CHECK-NEXT:    sll a2, a0, a2
+; CHECK-NEXT:    srl a3, a3, a5
+; CHECK-NEXT:    or a0, a4, a1
+; CHECK-NEXT:    or a1, a2, a3
+; CHECK-NEXT:    ret
+  %z = zext i32 %n to i64
+  %r = call i64 @llvm.fshl.i64(i64 %a, i64 %a, i64 %z)
+  ret i64 %r
+}
+
+define i64 @rotr64(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: rotr64:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a5, a2, 32
+; CHECK-NEXT:    mv a3, a0
+; CHECK-NEXT:    beqz a5, .LBB66_2
+; CHECK-NEXT:  # %bb.1:
+; CHECK-NEXT:    mv a3, a1
+; CHECK-NEXT:  .LBB66_2:
+; CHECK-NEXT:    srl a4, a3, a2
+; CHECK-NEXT:    beqz a5, .LBB66_4
+; CHECK-NEXT:  # %bb.3:
+; CHECK-NEXT:    mv a1, a0
+; CHECK-NEXT:  .LBB66_4:
+; CHECK-NEXT:    slli a0, a1, 1
+; CHECK-NEXT:    not a5, a2
+; CHECK-NEXT:    slli a3, a3, 1
+; CHECK-NEXT:    sll a0, a0, a5
+; CHECK-NEXT:    srl a1, a1, a2
+; CHECK-NEXT:    sll a2, a3, a5
+; CHECK-NEXT:    or a0, a0, a4
+; CHECK-NEXT:    or a1, a2, a1
+; CHECK-NEXT:    ret
+  %z = zext i32 %n to i64
+  %r = call i64 @llvm.fshr.i64(i64 %a, i64 %a, i64 %z)
+  ret i64 %r
+}
+
+;
+; Bitwise selects: one value where the mask is set, another where it is clear
+;
+
+; The result register holds the mask.
+define i32 @bitsel_mask(i32 %m, i32 %a, i32 %b) nounwind {
+; CHECK-LABEL: bitsel_mask:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    and a1, a1, a0
+; CHECK-NEXT:    andn a0, a2, a0
+; CHECK-NEXT:    or a0, a1, a0
+; CHECK-NEXT:    ret
+  %x = and i32 %a, %m
+  %nm = xor i32 %m, -1
+  %y = and i32 %b, %nm
+  %r = or i32 %x, %y
+  ret i32 %r
+}
+
+; The result register holds the value for the clear bits.
+define i32 @bitsel_clear(i32 %b, i32 %a, i32 %m) nounwind {
+; CHECK-LABEL: bitsel_clear:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    and a1, a1, a2
+; CHECK-NEXT:    andn a0, a0, a2
+; CHECK-NEXT:    or a0, a1, a0
+; CHECK-NEXT:    ret
+  %x = and i32 %a, %m
+  %nm = xor i32 %m, -1
+  %y = and i32 %b, %nm
+  %r = or i32 %x, %y
+  ret i32 %r
+}
+
+; The result register holds the value for the set bits.
+define i32 @bitsel_set(i32 %a, i32 %b, i32 %m) nounwind {
+; CHECK-LABEL: bitsel_set:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andn a1, a1, a2
+; CHECK-NEXT:    and a0, a0, a2
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    ret
+  %x = and i32 %a, %m
+  %nm = xor i32 %m, -1
+  %y = and i32 %b, %nm
+  %r = or i32 %x, %y
+  ret i32 %r
+}
+
+; The result register holds none of the three.
+define i32 @bitsel_other(i32 %x, i32 %a, i32 %b, i32 %m) nounwind {
+; CHECK-LABEL: bitsel_other:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andn a0, a2, a3
+; CHECK-NEXT:    and a1, a1, a3
+; CHECK-NEXT:    or a0, a1, a0
+; CHECK-NEXT:    ret
+  %t = and i32 %a, %m
+  %nm = xor i32 %m, -1
+  %u = and i32 %b, %nm
+  %r = or i32 %t, %u
+  ret i32 %r
+}
+
+; The select written with two exclusive ors.
+define i32 @bitsel_xor(i32 %a, i32 %b, i32 %m) nounwind {
+; CHECK-LABEL: bitsel_xor:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andn a1, a1, a2
+; CHECK-NEXT:    and a0, a0, a2
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    ret
+  %d = xor i32 %a, %b
+  %t = and i32 %d, %m
+  %r = xor i32 %t, %b
+  ret i32 %r
+}
+
+; On 64-bit values: one select for each word.
+define i64 @bitsel64(i64 %a, i64 %b, i64 %m) nounwind {
+; CHECK-LABEL: bitsel64:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    and a1, a1, a5
+; CHECK-NEXT:    and a0, a0, a4
+; CHECK-NEXT:    andn a3, a3, a5
+; CHECK-NEXT:    andn a2, a2, a4
+; CHECK-NEXT:    or a0, a0, a2
+; CHECK-NEXT:    or a1, a1, a3
+; CHECK-NEXT:    ret
+  %x = and i64 %a, %m
+  %nm = xor i64 %m, -1
+  %y = and i64 %b, %nm
+  %r = or i64 %x, %y
+  ret i64 %r
+}
+
+; A select on a condition is not a bitwise select.
+define i32 @sel_cond(i1 zeroext %c, i32 %a, i32 %b) nounwind {
+; CHECK-LABEL: sel_cond:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    mv a3, a0
+; CHECK-NEXT:    mv a0, a1
+; CHECK-NEXT:    bnez a3, .LBB73_2
+; CHECK-NEXT:  # %bb.1:
+; CHECK-NEXT:    mv a0, a2
+; CHECK-NEXT:  .LBB73_2:
+; CHECK-NEXT:    ret
+  %r = select i1 %c, i32 %a, i32 %b
+  ret i32 %r
+}
+
+;
 ; Fixed point arithmetic
 ;
 
@@ -1748,12 +2066,12 @@ define i32 @sat_add(i32 %a, i32 %b) nounwind {
 ; CHECK-NEXT:    add a0, a0, a1
 ; CHECK-NEXT:    slt a2, a0, a2
 ; CHECK-NEXT:    srli a1, a1, 31
-; CHECK-NEXT:    beq a1, a2, .LBB59_2
+; CHECK-NEXT:    beq a1, a2, .LBB77_2
 ; CHECK-NEXT:  # %bb.1:
 ; CHECK-NEXT:    srai a0, a0, 31
 ; CHECK-NEXT:    lui a1, 524288
 ; CHECK-NEXT:    xor a0, a0, a1
-; CHECK-NEXT:  .LBB59_2:
+; CHECK-NEXT:  .LBB77_2:
 ; CHECK-NEXT:    ret
   %r = call i32 @llvm.sadd.sat.i32(i32 %a, i32 %b)
   ret i32 %r

@@ -70,3 +70,50 @@ define i32 @lshr_hi(i64 %a, i32 %n) nounwind {
   %r = trunc i64 %h to i32
   ret i32 %r
 }
+
+; A bitwise select, written with and, or and not and with two exclusive ors.
+define i32 @bitsel_set(i32 %a, i32 %b, i32 %m) nounwind {
+; CHECK-LABEL: bitsel_set:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    xor a0, a0, a1
+; CHECK-NEXT:    and a0, a0, a2
+; CHECK-NEXT:    xor a0, a0, a1
+; CHECK-NEXT:    ret
+  %x = and i32 %a, %m
+  %nm = xor i32 %m, -1
+  %y = and i32 %b, %nm
+  %r = or i32 %x, %y
+  ret i32 %r
+}
+
+define i32 @bitsel_xor(i32 %a, i32 %b, i32 %m) nounwind {
+; CHECK-LABEL: bitsel_xor:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    xor a0, a0, a1
+; CHECK-NEXT:    and a0, a0, a2
+; CHECK-NEXT:    xor a0, a0, a1
+; CHECK-NEXT:    ret
+  %d = xor i32 %a, %b
+  %t = and i32 %d, %m
+  %r = xor i32 %t, %b
+  ret i32 %r
+}
+
+define i32 @narrow_lv(i64 %a, i32 %n) nounwind {
+; CHECK-LABEL: narrow_lv:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    andi a3, a2, 63
+; CHECK-NEXT:    srl a4, a1, a2
+; CHECK-NEXT:    nsra a0, a0, a2
+; CHECK-NEXT:    addi a3, a3, -32
+; CHECK-NEXT:    xor a0, a0, a4
+; CHECK-NEXT:    srai a3, a3, 31
+; CHECK-NEXT:    and a0, a0, a3
+; CHECK-NEXT:    xor a0, a4, a0
+; CHECK-NEXT:    ret
+  %z = zext i32 %n to i64
+  %m = and i64 %z, 63
+  %s = lshr i64 %a, %m
+  %r = trunc i64 %s to i32
+  ret i32 %r
+}
