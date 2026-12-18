@@ -1894,8 +1894,12 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
   case RISCVISD::WMULSU:
   case RISCVISD::WADDU:
   case RISCVISD::WSUBU: {
-    assert(Subtarget->hasPairWideningMul() && VT == MVT::i32 &&
-           "Unexpected opcode");
+    // The multiplies are in P and XEggMac, the sums in P and XEggArith.
+    [[maybe_unused]] bool IsAddSub = Node->getOpcode() == RISCVISD::WADDU ||
+                                     Node->getOpcode() == RISCVISD::WSUBU;
+    assert((IsAddSub ? Subtarget->hasPairArith()
+                     : Subtarget->hasPairWideningMul()) &&
+           VT == MVT::i32 && "Unexpected opcode");
 
     unsigned Opc;
     switch (Node->getOpcode()) {
@@ -1929,9 +1933,8 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
   }
   case RISCVISD::WSLL:
   case RISCVISD::WSLA: {
-    // Custom select WSLL/WSLA for RV32P.
-    assert(Subtarget->hasStdExtP() && !Subtarget->is64Bit() && VT == MVT::i32 &&
-           "Unexpected opcode");
+    // Custom select WSLL/WSLA for RV32 with P or XEggArith.
+    assert(Subtarget->hasPairArith() && VT == MVT::i32 && "Unexpected opcode");
 
     bool IsSigned = Node->getOpcode() == RISCVISD::WSLA;
 

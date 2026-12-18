@@ -2009,6 +2009,8 @@ let Predicates = [HasStdExtP] in {
   def : PatGpr<abs, ABS>;
   def : PatGpr<ctls, CLS>;
 
+  // XEggArith has these on RV32.
+  let Predicates = PredsPOrXEggArithRV32 in {
   def : Pat<(XLenVT (fshl GPR:$rd, GPR:$rs1, shiftMaskXLen:$rs2)),
             (SLX GPR:$rd, GPR:$rs1, shiftMaskXLen:$rs2)>;
   def : Pat<(XLenVT (fshr GPR:$rs1, GPR:$rd, shiftMaskXLen:$rs2)),
@@ -2025,6 +2027,7 @@ let Predicates = [HasStdExtP] in {
   // Pattern for insert_vector_elt
   def : Pat<(XLenVT (riscv_merge GPR:$rd, GPR:$rs1, GPR:$rs2)),
             (PseudoMERGE GPR:$rd, GPR:$rs1, GPR:$rs2)>;
+  } // Predicates = PredsPOrXEggArithRV32
 
   // Match a pattern of 2 bytes being inserted into bits [15:8] when only the
   // upper 16 bits are being demanded.
@@ -2255,21 +2258,19 @@ let append Predicates = [IsRV32] in {
   def : Pat<(i32 (add GPR:$rd, (binop_oneuse<riscv_mulhsu> GPR:$rs1, GPR:$rs2))),
             (MHACCSU GPR:$rd, GPR:$rs1, GPR:$rs2)>;
 
-  // Narrowing shift patterns (NSRL/NSRA)
-  // XEggArith has NSRLI, NSRAI and NSRA, and no NSRL.
-  // Immediate shift amount patterns
+  // Narrowing shift patterns (NSRL/NSRA), which XEggArith has as well.
   let Predicates = PredsPOrXEggArith in {
+  // Immediate shift amount patterns
   def : Pat<(riscv_nsrl GPR:$lo, GPR:$hi, uimm6:$shamt),
             (NSRLI (BuildGPRPair GPR:$lo, GPR:$hi), uimm6:$shamt)>;
   def : Pat<(riscv_nsra GPR:$lo, GPR:$hi, uimm6:$shamt),
             (NSRAI (BuildGPRPair GPR:$lo, GPR:$hi), uimm6:$shamt)>;
-  } // Predicates = PredsPOrXEggArith
   // Register shift amount patterns
   def : Pat<(riscv_nsrl GPR:$lo, GPR:$hi, shiftMask64:$shamt),
             (NSRL (BuildGPRPair GPR:$lo, GPR:$hi), shiftMask64:$shamt)>;
-  let Predicates = PredsPOrXEggArith in
   def : Pat<(riscv_nsra GPR:$lo, GPR:$hi, shiftMask64:$shamt),
             (NSRA (BuildGPRPair GPR:$lo, GPR:$hi), shiftMask64:$shamt)>;
+  } // Predicates = PredsPOrXEggArith
 
   def : Pat<(v2i16 (riscv_ppaire (v2i16 GPR:$lo), (v2i16 GPR:$hi))),
             (PACK GPR:$lo, GPR:$hi)>;

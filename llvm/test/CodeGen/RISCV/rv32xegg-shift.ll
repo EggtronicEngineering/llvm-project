@@ -8,15 +8,12 @@
 define i64 @shl_v(i64 %a, i32 %n) nounwind {
 ; CHECK-LABEL: shl_v:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    li a3, 32
-; CHECK-NEXT:    sub a3, a3, a2
-; CHECK-NEXT:    nsra a1, a0, a3
+; CHECK-NEXT:    slli a3, a2, 26
+; CHECK-NEXT:    slx a1, a0, a2
+; CHECK-NEXT:    srai a3, a3, 31
 ; CHECK-NEXT:    sll a0, a0, a2
-; CHECK-NEXT:    addi a2, a2, -32
-; CHECK-NEXT:    xor a1, a1, a0
-; CHECK-NEXT:    srai a2, a2, 31
-; CHECK-NEXT:    and a1, a1, a2
-; CHECK-NEXT:    xor a1, a0, a1
+; CHECK-NEXT:    not a2, a3
+; CHECK-NEXT:    mvm a1, a0, a3
 ; CHECK-NEXT:    and a0, a0, a2
 ; CHECK-NEXT:    ret
   %zn = zext i32 %n to i64
@@ -27,14 +24,12 @@ define i64 @shl_v(i64 %a, i32 %n) nounwind {
 define i64 @lshr_v(i64 %a, i32 %n) nounwind {
 ; CHECK-LABEL: lshr_v:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a3, a2, -32
+; CHECK-NEXT:    slli a3, a2, 26
+; CHECK-NEXT:    srai a3, a3, 31
 ; CHECK-NEXT:    srl a4, a1, a2
-; CHECK-NEXT:    nsra a0, a0, a2
-; CHECK-NEXT:    xor a0, a0, a4
-; CHECK-NEXT:    srai a1, a3, 31
-; CHECK-NEXT:    and a0, a0, a1
-; CHECK-NEXT:    xor a0, a4, a0
-; CHECK-NEXT:    and a1, a4, a1
+; CHECK-NEXT:    not a3, a3
+; CHECK-NEXT:    nsrl a0, a0, a2
+; CHECK-NEXT:    and a1, a4, a3
 ; CHECK-NEXT:    ret
   %zn = zext i32 %n to i64
   %r = lshr i64 %a, %zn
@@ -45,9 +40,10 @@ define i64 @lshr_v(i64 %a, i32 %n) nounwind {
 define i32 @shl_lo(i64 %a, i32 %n) nounwind {
 ; CHECK-LABEL: shl_lo:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a1, a2, -32
-; CHECK-NEXT:    sll a0, a0, a2
+; CHECK-NEXT:    slli a1, a2, 26
 ; CHECK-NEXT:    srai a1, a1, 31
+; CHECK-NEXT:    sll a0, a0, a2
+; CHECK-NEXT:    not a1, a1
 ; CHECK-NEXT:    and a0, a0, a1
 ; CHECK-NEXT:    ret
   %zn = zext i32 %n to i64
@@ -59,9 +55,10 @@ define i32 @shl_lo(i64 %a, i32 %n) nounwind {
 define i32 @lshr_hi(i64 %a, i32 %n) nounwind {
 ; CHECK-LABEL: lshr_hi:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a0, a2, -32
-; CHECK-NEXT:    srl a1, a1, a2
+; CHECK-NEXT:    slli a0, a2, 26
 ; CHECK-NEXT:    srai a0, a0, 31
+; CHECK-NEXT:    srl a1, a1, a2
+; CHECK-NEXT:    not a0, a0
 ; CHECK-NEXT:    and a0, a1, a0
 ; CHECK-NEXT:    ret
   %zn = zext i32 %n to i64
@@ -102,14 +99,7 @@ define i32 @bitsel_xor(i32 %a, i32 %b, i32 %m) nounwind {
 define i32 @narrow_lv(i64 %a, i32 %n) nounwind {
 ; CHECK-LABEL: narrow_lv:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    andi a3, a2, 63
-; CHECK-NEXT:    srl a4, a1, a2
-; CHECK-NEXT:    nsra a0, a0, a2
-; CHECK-NEXT:    addi a3, a3, -32
-; CHECK-NEXT:    xor a0, a0, a4
-; CHECK-NEXT:    srai a3, a3, 31
-; CHECK-NEXT:    and a0, a0, a3
-; CHECK-NEXT:    xor a0, a4, a0
+; CHECK-NEXT:    nsrl a0, a0, a2
 ; CHECK-NEXT:    ret
   %z = zext i32 %n to i64
   %m = and i64 %z, 63
