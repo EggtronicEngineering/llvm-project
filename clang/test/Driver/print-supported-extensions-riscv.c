@@ -179,7 +179,7 @@
 // CHECK-NEXT:     xcvmac               1.0       'XCVmac' (CORE-V Multiply-Accumulate)
 // CHECK-NEXT:     xcvmem               1.0       'XCVmem' (CORE-V Post-incrementing Load & Store)
 // CHECK-NEXT:     xcvsimd              1.0       'XCVsimd' (CORE-V SIMD ALU)
-// CHECK-NEXT:     xeggarith            1.0       'XEggArith' (Eggtronic 64-bit Arithmetic on Register Pairs)
+// CHECK-NEXT:     xeggarith            1.0       'XEggArith' (Eggtronic 64-bit Arithmetic)
 // CHECK-NEXT:     xeggmac              1.0       'XEggMac' (Eggtronic Multiply-Accumulate)
 // CHECK-NEXT:     xmipscbop            1.0       'XMIPSCBOP' (MIPS Software Prefetch)
 // CHECK-NEXT:     xmipscmov            1.0       'XMIPSCMov' (MIPS conditional move instruction (mips.ccmov))

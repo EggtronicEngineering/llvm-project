@@ -1893,12 +1893,11 @@ def HasVendorXEggMac
                          "'XEggMac' (Eggtronic Multiply-Accumulate)">;
 
 def FeatureVendorXEggArith
-    : RISCVExtension<1, 0, "Eggtronic 64-bit Arithmetic on Register Pairs">;
+    : RISCVExtension<1, 0, "Eggtronic 64-bit Arithmetic">;
 def HasVendorXEggArith
     : Predicate<"Subtarget->hasVendorXEggArith()">,
       AssemblerPredicate<(all_of FeatureVendorXEggArith),
-                         "'XEggArith' (Eggtronic 64-bit Arithmetic on Register "
-                         "Pairs)">;
+                         "'XEggArith' (Eggtronic 64-bit Arithmetic)">;
 
 // Predicates of the instructions that XEggMac and XEggArith share with the
 // extension that defines them.
@@ -1911,8 +1910,7 @@ def HasStdExtPOrVendorXEggArith
     : Predicate<"Subtarget->hasStdExtP() || Subtarget->hasVendorXEggArith()">,
       AssemblerPredicate<(any_of FeatureStdExtP, FeatureVendorXEggArith),
                          "'Base P' (Packed SIMD) or "
-                         "'XEggArith' (Eggtronic 64-bit Arithmetic on Register "
-                         "Pairs)">;
+                         "'XEggArith' (Eggtronic 64-bit Arithmetic)">;
 def HasVendorXCVmacOrXEggMac
     : Predicate<"Subtarget->hasVendorXCVmac() || "
                 "Subtarget->hasVendorXEggMac()">,
@@ -1954,6 +1952,18 @@ def IsRV64 : Predicate<"Subtarget->is64Bit()">,
 def IsRV32 : Predicate<"!Subtarget->is64Bit()">,
              AssemblerPredicate<(all_of (not Feature64Bit)),
                                 "RV32I Base Instruction Set">;
+
+// The instructions of XEggArith that P has on RV64 as well (slx, srx, mvm,
+// mvmn and merge). XEggArith gives them to RV32 only, as all of its
+// instructions. It is here and not with the extension because it needs
+// Feature64Bit.
+def HasStdExtPOrVendorXEggArithRV32
+    : Predicate<"Subtarget->hasFunnelShiftAndMerge()">,
+      AssemblerPredicate<(any_of FeatureStdExtP,
+                                 (all_of FeatureVendorXEggArith,
+                                         (not Feature64Bit))),
+                         "'Base P' (Packed SIMD) or "
+                         "'XEggArith' (Eggtronic 64-bit Arithmetic) on RV32">;
 
 defvar RV32 = DefaultMode;
 def RV64 : HwMode<[IsRV64]>;

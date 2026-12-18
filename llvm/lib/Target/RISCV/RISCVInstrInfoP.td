@@ -556,6 +556,9 @@ class RVPPairLoadImm_i<bits<7> funct7, dag ins, string opcodestr,
 // and are available with either extension.
 defvar PredsPOrXEggMac = [HasStdExtPOrVendorXEggMac, IsRV32];
 defvar PredsPOrXEggArith = [HasStdExtPOrVendorXEggArith, IsRV32];
+// The instructions of XEggArith that P has for RV64 as well: with P on either
+// XLEN, with XEggArith on RV32.
+defvar PredsPOrXEggArithRV32 = [HasStdExtPOrVendorXEggArithRV32];
 
 let Predicates = [HasStdExtP] in {
   let IsSignExtendingOpW = 1 in
@@ -792,13 +795,18 @@ let append Predicates = [IsRV64] in {
   def PASUBU_W : RVPBinary_rr<0b1111, 0b01, 0b000, "pasubu.w">;
 } // append Predicates = [IsRV64]
 
+  let Predicates = PredsPOrXEggArithRV32 in
   def SLX          : RVPTernary_rrr<0b0001, 0b11, 0b001, "slx">;
 
   def PMUL_H_B01   : RVPBinary_rr<0b0010, 0b00, 0b001, "pmul.h.b01">;
 
+  let Predicates = PredsPOrXEggArithRV32 in
   def MVM          : RVPTernary_rrr<0b0101, 0b00, 0b001, "mvm">;
+  let Predicates = PredsPOrXEggArithRV32 in
   def MVMN         : RVPTernary_rrr<0b0101, 0b01, 0b001, "mvmn">;
+  let Predicates = PredsPOrXEggArithRV32 in
   def MERGE        : RVPTernary_rrr<0b0101, 0b10, 0b001, "merge">;
+  let Predicates = PredsPOrXEggArithRV32 in
   def SRX          : RVPTernary_rrr<0b0101, 0b11, 0b001, "srx">;
 
   def PMULU_H_B01  : RVPBinary_rr<0b0110, 0b00, 0b001, "pmulu.h.b01">;
@@ -1257,18 +1265,22 @@ let append Predicates = [IsRV32] in {
 
   def PWSLLI_B     : RVPWideningShiftB_ri<0b000, "pwslli.b">;
   def PWSLLI_H     : RVPWideningShiftH_ri<0b000, "pwslli.h">;
+  let Predicates = PredsPOrXEggArith in
   def WSLLI        : RVPWideningShiftW_ri<0b000, "wslli">;
 
   def PWSLAI_B     : RVPWideningShiftB_ri<0b100, "pwslai.b">;
   def PWSLAI_H     : RVPWideningShiftH_ri<0b100, "pwslai.h">;
+  let Predicates = PredsPOrXEggArith in
   def WSLAI        : RVPWideningShiftW_ri<0b100, "wslai">;
 
   def PWSLL_BS     : RVPWideningShift_rr<0b000, 0b00, "pwsll.bs">;
   def PWSLL_HS     : RVPWideningShift_rr<0b000, 0b01, "pwsll.hs">;
+  let Predicates = PredsPOrXEggArith in
   def WSLL         : RVPWideningShift_rr<0b000, 0b11, "wsll">;
 
   def PWSLA_BS     : RVPWideningShift_rr<0b100, 0b00, "pwsla.bs">;
   def PWSLA_HS     : RVPWideningShift_rr<0b100, 0b01, "pwsla.hs">;
+  let Predicates = PredsPOrXEggArith in
   def WSLA         : RVPWideningShift_rr<0b100, 0b11, "wsla">;
 
   def WZIP8P       : RVPWideningShift_rr<0b111, 0b00, "wzip8p">;
@@ -1285,6 +1297,7 @@ let append Predicates = [IsRV32] in {
   def PM2WADDA_H   : RVPWideningTernary_rrr<0b0001, 0b11, "pm2wadda.h">;
 
   def PWADDU_H     : RVPWideningBinary_rr<0b0010, 0b00, "pwaddu.h", Commutable=1>;
+  let Predicates = PredsPOrXEggArith in
   def WADDU        : RVPWideningBinary_rr<0b0010, 0b01, "waddu", Commutable=1>;
   def PWADDU_B     : RVPWideningBinary_rr<0b0010, 0b10, "pwaddu.b", Commutable=1>;
   def PM2WADD_HX   : RVPWideningBinary_rr<0b0010, 0b11, "pm2wadd.hx", Commutable=1>;
@@ -1326,6 +1339,7 @@ let append Predicates = [IsRV32] in {
   def PM2WSUBA_H   : RVPWideningTernary_rrr<0b1001, 0b11, "pm2wsuba.h">;
 
   def PWSUBU_H     : RVPWideningBinary_rr<0b1010, 0b00, "pwsubu.h">;
+  let Predicates = PredsPOrXEggArith in
   def WSUBU        : RVPWideningBinary_rr<0b1010, 0b01, "wsubu">;
   def PWSUBU_B     : RVPWideningBinary_rr<0b1010, 0b10, "pwsubu.b">;
   def PM2WSUB_HX   : RVPWideningBinary_rr<0b1010, 0b11, "pm2wsub.hx">;
@@ -1390,6 +1404,7 @@ let append Predicates = [IsRV32] in {
 
   def PNSRL_BS     : RVPNarrowingShift_rr<0b000, 0b00, "pnsrl.bs">;
   def PNSRL_HS     : RVPNarrowingShift_rr<0b000, 0b01, "pnsrl.hs">;
+  let Predicates = PredsPOrXEggArith in
   def NSRL         : RVPNarrowingShift_rr<0b000, 0b11, "nsrl">;
 
   def PNCLIPU_BS   : RVPNarrowingShift_rr<0b010, 0b00, "pnclipu.bs", DefVXSAT=1>;

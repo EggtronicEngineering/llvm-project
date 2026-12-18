@@ -23,7 +23,7 @@
 // CHECK-NEXT:     zbkc                 1.0       'Zbkc' (Carry-less multiply instructions for Cryptography)
 // CHECK-NEXT:     zbkx                 1.0       'Zbkx' (Crossbar permutation instructions)
 // CHECK-NEXT:     zbs                  1.0       'Zbs' (Single-Bit Instructions)
-// CHECK-NEXT:     xeggarith            1.0       'XEggArith' (Eggtronic 64-bit Arithmetic on Register Pairs)
+// CHECK-NEXT:     xeggarith            1.0       'XEggArith' (Eggtronic 64-bit Arithmetic)
 // CHECK-NEXT:     xeggmac              1.0       'XEggMac' (Eggtronic Multiply-Accumulate)
 // CHECK-EMPTY:
 // CHECK-NEXT: Experimental extensions

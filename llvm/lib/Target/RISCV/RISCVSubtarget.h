@@ -213,10 +213,16 @@ public:
   bool hasPairWideningMul() const {
     return !IsRV64 && (HasStdExtP || HasVendorXEggMac);
   }
-  // addd, subd, waddau, wsubau, nsrli, nsrai and nsra. The other register
-  // pair arithmetic of P (wadd, wadda, wsll, nsrl, ...) needs P itself.
+  // addd, subd, waddu, wsubu, waddau, wsubau, wsll, wsla, wslli, wslai, nsrli,
+  // nsrai, nsrl and nsra. The other register pair arithmetic of P (wadd,
+  // wadda, nsrar, ...) needs P itself.
   bool hasPairArith() const {
     return !IsRV64 && (HasStdExtP || HasVendorXEggArith);
+  }
+  // slx, srx, mvm, mvmn and merge. P has them for both XLENs, XEggArith for
+  // RV32.
+  bool hasFunnelShiftAndMerge() const {
+    return HasStdExtP || (!IsRV64 && HasVendorXEggArith);
   }
 
   bool hasBEXTILike() const { return HasStdExtZbs || HasVendorXTHeadBs; }
